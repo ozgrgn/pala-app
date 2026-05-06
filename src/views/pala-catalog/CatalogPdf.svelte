@@ -12,6 +12,20 @@
   let memberships;
   let pn = 0;
   let catalogIndex = [];
+
+  // Skip pages whose category reference is null (orphan records left
+  // after a category was deleted). Without this guard, the filter below
+  // throws on `category._id`.
+  const handleOrphanPages = (pages) => {
+    const orphans = pages.filter((p) => !p.category);
+    if (orphans.length > 0) {
+      console.warn(
+        `[CatalogPdf] ${orphans.length} sayfa kategorisi olmadığı için atlandı:`,
+        orphans.map((p) => ({ _id: p._id, number: p.number }))
+      );
+    }
+    return pages.filter((p) => p.category);
+  };
   const getMemberships = async () => {
     let response = await RestService.getMemberships(undefined, undefined);
     memberships = response["memberships"];
@@ -24,17 +38,20 @@
     if (response["status"]) {
       cats = response["cats"];
 
+      const validPages = handleOrphanPages(catalogPages);
+
       cats.map((cat, i) => {
-        let filteredPages = catalogPages.filter(
+        let filteredPages = validPages.filter(
           ({ category }) => category._id == cat._id
         );
         if (filteredPages[0]) {
+          const firstPageNo = pn + 1;
           filteredPages.map((f, x) => {
             pn = pn + 1;
             filteredPages[x].pn = pn;
           });
 
-          catalogIndex.push({ name: cat.name, pageNo: pn });
+          catalogIndex.push({ name: cat.name, pageNo: firstPageNo });
           sortedPages.push(filteredPages);
         }
       });
