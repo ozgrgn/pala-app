@@ -74,19 +74,17 @@
   const findUnit = async () => {
     let product = products.find((x) => x._id == salesItem.product);
     let unit = product.units.find((x) => x._id == salesItem.unit);
-    salesItem.totalNumber = unit.number;
+    // Pieces per selected unit (e.g. Koli = 24); total pieces are computed on add.
+    salesItem.unitNumber = Number(unit.number) || 1;
     salesItem.unitName = unit.name;
     console.log(unit, "unit");
   };
   const addSalesItem = async (index) => {
-    if(salesItem.stockCount<salesItem.totalNumber){
-      ToastService.error(`Ürün stoğu ${salesItem.totalNumber} adet`);
-      return
-
-    }
+    // Total pieces = quantity x pieces per unit; price is per piece.
+    salesItem.totalNumber = Number(salesItem.quantity) * salesItem.unitNumber;
+    // Stock count is not tracked (decision 2026-12-13): sold-out is set manually by deactivating the product.
     console.log(salesItem,"stock")
-    salesItem.total =
-      salesItem.unitPrice * (salesItem.totalNumber ? salesItem.totalNumber : 1);
+    salesItem.total = Number((salesItem.unitPrice * salesItem.totalNumber).toFixed(2));
     salesItems = [...salesItems, salesItem];
     total = total + salesItem.total;
 
@@ -342,7 +340,7 @@
                 <td class="px-4 lg:w-32 ">
                   <Select
                     bind:value={salesItem.unit}
-                    values={units}
+                    values={(products.find((p) => p._id == salesItem.product)?.units || []).filter((u) => u.number)}
                     title={"Birim"}
                     isUnit={true}
                     valuesKey={"_id"}
@@ -360,10 +358,8 @@
                   />
                 </td>
                 <td class="text-center">
-                  {salesItem.unitPrice && salesItem.quantity
-                    ? salesItem.unitPrice *
-                      (salesItem.totalNumber ? salesItem.totalNumber : 1) *
-                      salesItem.quantity
+                  {salesItem.unitPrice && salesItem.quantity && salesItem.unitNumber
+                    ? (salesItem.unitPrice * salesItem.unitNumber * salesItem.quantity).toFixed(2)
                     : "-"}
                 </td>
                 <td class="text-center">
@@ -372,7 +368,7 @@
                     class="bg-green-600 disabled:bg-green-400 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
                     type="button"
                     disabled={!salesItem.unitPrice ||
-                      !salesItem.totalNumber ||
+                      !salesItem.unitNumber ||
                       !salesItem.quantity || salesItem.quantity==0}
                   >
                     <i class="bi bi-bag-check-fill text-xl" />
