@@ -97,8 +97,12 @@ const deleteBrand = (brandId) => {
   return Http.delete(`${ENV.API_URL}/brand/${brandId}`, {}, "admin");
 };
 // CatalogPages
-const getCatalogPages = (limit, skip, isActive, category) => {
+const getCatalogPages = (limit, skip, isActive, category, visibleOnly) => {
   let data = {};
+  // Catalog/PDF view: only products that are active and shown in the catalog.
+  if (visibleOnly) {
+    data.visibleOnly = true;
+  }
   if (limit) {
     data.limit = limit;
   }
@@ -277,7 +281,10 @@ const getProducts = (limit, skip, isActive, cat, brand, search, campaign,catalog
     data.catalogActive = catalogActive;
   }
 
-  return Http.get(`${ENV.API_URL}/product`, { ...data });
+  // The API scopes prices by requester: the store sends the customer token,
+  // panel/catalog pages send the admin token.
+  const tokenType = window.location.pathname.startsWith("/store") ? "user" : "admin";
+  return Http.get(`${ENV.API_URL}/product`, { ...data }, tokenType);
 };
 const addProduct = (data) => {
   return Http.post(`${ENV.API_URL}/product`, data, "admin");

@@ -55,3 +55,14 @@ export const salesItems = writable(_sales);
 // salesItems.subscribe((value) => {
 //   localStorage.setItem("salesItems", null);
 // });
+// On logout or account switch, drop the previous customer's price group and cart
+// so the next customer never sees stale prices.
+let lastUserId = undefined;
+user.subscribe((value) => {
+  const id = value?.userId ?? null;
+  if (lastUserId !== undefined && id !== lastUserId) {
+    membership.set(null);
+    salesItems.set([]);
+  }
+  lastUserId = id;
+});

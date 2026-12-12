@@ -1,5 +1,6 @@
 <script>
   import RestService from "$services/rest.js";
+  import { formatQuantity } from "$services/utils.js";
   import {TranslateApiMessage } from "../../services/language";
   import Select from "$components/Form/Select.svelte";
   import { link, navigate } from "svelte-navigator";
@@ -151,11 +152,11 @@ const onKeyPress = e => {
       <div class="flex flex-col gap-y-2">
         {#each $salesItems as salesItem, i}
           <div class="flex">
-            <span class="text-sm text-[#777] truncate overflow-hidden w-3/4 ">
+            <span class="text-sm text-[#777] truncate overflow-hidden w-1/2 ">
               {salesItem.productName}
             </span>
-            <span class="text-sm text-[#777] w-1/4"
-              >x {salesItem.totalNumber}</span
+            <span class="text-sm text-[#777] w-1/2 text-right pr-1"
+              >{formatQuantity(salesItem)}</span
             >
             <button
               on:click={() => {

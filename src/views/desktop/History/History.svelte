@@ -2,6 +2,7 @@
   import RestService from "$services/rest";
   import { salesItems } from "$services/store";
   import moment from "moment";
+  import { formatQuantity } from "$services/utils.js";
 
   let transactions;
   let filteredTransaction;
@@ -92,8 +93,8 @@
           <tr>
             <tr class="border">
                 <th class="w-5/12"> Ürün İsmi </th>
-                <th class="w-2/12"> Birim Fiyatı </th>
-                <th class="w-2/12"> Adet </th>
+                <th class="w-2/12"> Adet Fiyatı </th>
+                <th class="w-2/12"> Miktar </th>
                 <th class="w-3/12"> Toplam </th>
        
           </tr>
@@ -108,7 +109,7 @@
                 {salesItem.price} €
               </td>
               <td class="w-2/12">
-                {salesItem.quantity}
+                {formatQuantity(salesItem)}
               </td>
 
               <td class="w-3/12">

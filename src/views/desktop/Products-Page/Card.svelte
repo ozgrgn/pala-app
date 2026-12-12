@@ -40,6 +40,8 @@
     salesItem.total = Number(salesItem.total.toFixed(2));
     salesItem.totalNumber = salesItem.quantity * selectedUnit?.number;
     salesItem.unit = selectedUnit?._id;
+    salesItem.unitName = selectedUnit?.name;
+    salesItem.unitNumber = selectedUnit?.number;
     let index = $salesItems.findIndex((x) => x.product === salesItem.product);
 
     if (index >= 0) {
@@ -56,11 +58,10 @@
     }
   };
 
-  let maxPrice = 0;
   if (product.unit) {
     findUnit(product.unit);
   }
-  $: findPrices(product);
+  $: findPrices(product, $membership);
 
   const findUnit = async (unit) => {
     selectedUnit = product.units.find(({ _id }) => _id == unit);
@@ -90,15 +91,11 @@
 
   const findPrices = async () => {
     product.price = 0;
-    product.maxPrice = 0;
 
     product.prices.map((p, index) => {
       if (p._id == $membership) {
         product.price = p.price;
         membershipName = p.name;
-      }
-      if (product.maxPrice < p.price) {
-        product.maxPrice = p.price;
       }
     });
   };
@@ -159,17 +156,8 @@ findProductImage()
         </div>
         <div class="text-black text-sm pt-3 h-16">
           <div class="flex flex-col items-center justify-center">
-            <h3
-              class="{product.maxPrice > product.price
-                ? ''
-                : 'hidden'} line-through text-red-500 text-md"
-            >
-              {product.maxPrice} €
-            </h3>
             <h3 class="text-lg">
-              {product.maxPrice < product.price
-                ? Number(product.maxPrice).toFixed(2)
-                : Number(product.price).toFixed(2)} €
+              {Number(product.price).toFixed(2)} €
             </h3>
           </div>
         </div>
@@ -233,17 +221,8 @@ findProductImage()
         </div>
         <div class="text-black text-md pt-3 h-16">
           <div class="flex flex-col items-center justify-center">
-            <h3
-              class="{product.maxPrice > product.price
-                ? ''
-                : 'hidden'} line-through text-red-500 text-md"
-            >
-              {product.maxPrice} €
-            </h3>
             <h3 class="text-xl">
-              {product.maxPrice < product.price
-                ? product.maxPrice
-                : product.price} €
+              {Number(product.price).toFixed(2)} €
             </h3>
           </div>
         </div>
