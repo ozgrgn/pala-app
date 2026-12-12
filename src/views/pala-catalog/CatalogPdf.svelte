@@ -65,7 +65,8 @@
       undefined,
       undefined,
       true,
-      undefined
+      undefined,
+      true
     );
     if (response && response["catalogPages"]) {
       catalogPages = response["catalogPages"];
