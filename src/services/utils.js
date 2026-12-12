@@ -27,3 +27,15 @@ export const formatQuantity = (item) => {
   }
   return `${item.quantity} ${item.unitName} (${pieces} adet)`;
 };
+
+// Suggest a price group (membership) for a newly registered customer, based on the
+// country code chosen at registration ("de", "nl", "at", ...). Used to preselect the
+// group in the one-click approval dialog; the admin can always change it.
+// Return the suggested membership object, or null to leave the selection empty.
+//
+// Price groups in the data today: "DE", "NL - BE ", "GB - FR - PL - AT"
+// plus customer-specific groups ("Sama Food", "Bellahome", ...).
+export const suggestMembership = (country, memberships) => {
+  // TODO(business rule): map the country code to a price group.
+  return null;
+};

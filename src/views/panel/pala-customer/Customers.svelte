@@ -9,6 +9,24 @@
   import { modal } from "$services/store";
   import Input from "$components/Form/Input.svelte";
   import { params } from "$services/utils";
+  import ApproveCustomer from "./ApproveCustomer.svelte";
+
+  let memberships = [];
+  RestService.getMemberships().then((r) => (memberships = r?.memberships || []));
+
+  const openApprove = (customer) => {
+    modal.set(
+      bind(ApproveCustomer, {
+        customer,
+        memberships,
+        onDone: () => {
+          modal.set(null);
+          getCustomers(customerSearch, sortValue);
+        },
+        onCancel: () => modal.set(null),
+      })
+    );
+  };
 
   const deleteCustomerApprove = (customerId) => {
     modal.set(
@@ -247,13 +265,20 @@
                   <td
                     class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
                   >
-                    <button
-                      class="{customer.isActive
-                        ? 'bg-green-500'
-                        : 'bg-red-500'} bg-green-500 p-2 rounded text-white font-semibold"
-                    >
-                      {customer.isActive ? "Aktif" : "Pasif"}
-                    </button>
+                    {#if customer.pending}
+                      <button
+                        type="button"
+                        title="Firma, kullanıcı ve fiyat grubu tek adımda"
+                        class="bg-orange-500 hover:bg-orange-600 p-2 rounded text-white font-semibold"
+                        on:click={() => openApprove(customer)}
+                      >
+                        Onay bekliyor · Onayla
+                      </button>
+                    {:else}
+                      <span class="bg-green-500 p-2 rounded text-white font-semibold">
+                        Aktif
+                      </span>
+                    {/if}
                   </td>
                   <td
                     class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"

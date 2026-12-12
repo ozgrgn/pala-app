@@ -380,6 +380,11 @@ const getCustomer = (customerId) => {
   return Http.get(`${ENV.API_URL}/customer/${customerId}`, {}, "admin");
 };
 
+// One-click approval: activates company + user and assigns the price group.
+const approveCustomer = (customerId, membership) => {
+  return Http.post(`${ENV.API_URL}/customer/${customerId}/approve`, { membership }, "admin");
+};
+
 const deleteCustomer = (customerId) => {
   return Http.delete(`${ENV.API_URL}/customer/${customerId}`, {}, "admin");
 };
@@ -655,6 +660,7 @@ export default {
   addCustomer,
   updateCustomer,
   deleteCustomer,
+  approveCustomer,
   //Transactions
   getTransactions,
   getTransaction,
