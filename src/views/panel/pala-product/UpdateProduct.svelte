@@ -140,21 +140,13 @@
   const getMemberships = async () => {
     let response = await RestService.getMemberships(undefined, undefined);
     memberships = response["memberships"];
-    memberships.map((membership, index) => {
-      const result = product.prices.find(({ _id }) => _id == membership._id);
-      if (!result) {
-        product.prices.push({ _id: membership._id, name: membership.name });
-      }
-
-      product.prices.map((price, index) => {
-        const result1 = memberships.find(({ _id }) => _id == price._id);
-        if (!result1) {
-          product.prices.splice(index, 1);
-        }
-      });
-
-      console.log(product.prices, "agaga");
-    });
+    // Rebuild prices from the live price groups: one entry per group, current group name,
+    // existing price kept. Drops prices of deleted groups and fixes stale names (e.g. "Bronz" -> "DE").
+    product.prices = memberships.map((m) => ({
+      _id: m._id,
+      name: m.name,
+      price: product.prices.find((p) => p._id == m._id)?.price,
+    }));
     processing = false;
     console.log(product, "en son");
   };
