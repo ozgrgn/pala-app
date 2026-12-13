@@ -68,13 +68,13 @@
     <strong class="text-base">Yeni katalog önizleme</strong>
     <label class="flex items-center gap-2">
       Fiyat grubu
-      <select bind:value={membership} class="border rounded px-2 py-1 text-sm">
+      <select bind:value={membership} class="border rounded pl-2 pr-8 py-1 text-sm">
         {#each memberships as m}<option value={m._id}>{m.name}</option>{/each}
       </select>
     </label>
     <label class="flex items-center gap-2">
       Dil
-      <select bind:value={$lang} class="border rounded px-2 py-1 text-sm">
+      <select bind:value={$lang} class="border rounded pl-2 pr-8 py-1 text-sm">
         <option value="de">Almanca</option><option value="tr">Türkçe</option>
       </select>
     </label>

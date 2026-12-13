@@ -206,13 +206,13 @@
     <strong class="text-base">Katalog oluşturucu</strong>
     <label class="flex items-center gap-2"
       >Fiyat grubu
-      <select bind:value={membership} class="border rounded px-2 py-1">
+      <select bind:value={membership} class="border rounded pl-2 pr-8 py-1">
         {#each memberships as m}<option value={m._id}>{m.name}</option>{/each}
       </select>
     </label>
     <label class="flex items-center gap-2"
       >Dil
-      <select bind:value={$lang} class="border rounded px-2 py-1">
+      <select bind:value={$lang} class="border rounded pl-2 pr-8 py-1">
         <option value="de">Almanca</option><option value="tr">Türkçe</option>
       </select>
     </label>
@@ -263,7 +263,7 @@
         </div>
         {#if freeCats.length}
           <div class="p-3 border-t flex flex-col gap-2">
-            <select bind:value={newSectionCat} class="border rounded px-2 py-1">
+            <select bind:value={newSectionCat} class="border rounded pl-2 pr-8 py-1">
               <option value="">Kategori seç…</option>
               {#each freeCats as c}<option value={c._id}>{c.name}</option>{/each}
             </select>
@@ -384,7 +384,7 @@
                   </div>
                 {/if}
                 {#if SIZES_BY_KIND[b.kind]}
-                  <select class="border rounded px-1 py-0.5 text-xs" bind:value={b.size}>
+                  <select class="border rounded pl-2 pr-7 py-0.5 text-xs" bind:value={b.size}>
                     {#each SIZES_BY_KIND[b.kind] as size}<option value={size}>{SIZE_LABELS[size]}</option>{/each}
                   </select>
                 {/if}
