@@ -78,6 +78,7 @@
     }));
   $: layout = paginate(printable);
   $: selectedPages = layout.pages.filter((p) => p.section._id === selectedId);
+  $: sectionNo = new Map(layout.toc.map((t, i) => [t.section._id, i + 1]));
   $: totalPages = layout.pages.length;
 
   // ---- product picker ----
@@ -408,7 +409,8 @@
           {#if selected?.isActive === false}<span class="text-orange-700">(katalogda gösterilmiyor)</span>{/if}
         </div>
         {#each selectedPages as page (page.pn)}
-          <CatalogPageView {page} {membership} scale={previewScale} />
+          <CatalogPageView {page} {membership} scale={previewScale}
+            sectionNo={sectionNo.get(page.section._id)} sectionCount={layout.toc.length} />
         {/each}
       </aside>
     </div>

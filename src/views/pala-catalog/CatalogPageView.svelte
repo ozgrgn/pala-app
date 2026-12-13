@@ -3,10 +3,15 @@
   // Shared by the preview, the builder and (later) the PDF so they always look the same.
   import { lang } from "$services/store";
   import OneItem from "./CatalogItems/OneItem.svelte";
+  import Page from "./design/Page.svelte";
 
   export let page;
   export let membership;
   export let scale = 1;
+  // "v2" = new design (design/Page.svelte), "classic" = the old look, kept for comparison.
+  export let design = "v2";
+  export let sectionNo = 1;
+  export let sectionCount = 1;
 
   const sectionName = (section, $lang) =>
     ($lang === "de" && (section.titleDe || section.category?.nameDe)) ||
@@ -21,7 +26,9 @@
     class="absolute top-0 left-0 bg-white shadow-lg origin-top-left text-black overflow-hidden"
     style="width:210mm;height:297mm;transform:scale({scale})"
   >
-    {#if page.items[0]?.span === 4}
+    {#if design === "v2"}
+      <Page {page} {membership} {sectionNo} {sectionCount} />
+    {:else if page.items[0]?.span === 4}
       <img class="w-full h-full object-cover" src={page.items[0].block.variants?.lg || page.items[0].block.image} alt="" />
     {:else}
       <div class="absolute top-6 left-4 opacity-40 italic font-semibold text-lg underline">
@@ -58,6 +65,8 @@
         {/each}
       </div>
     {/if}
-    <div class="absolute bottom-2 left-3 opacity-40 italic font-semibold text-lg">{page.pn}</div>
+    {#if design !== "v2"}
+      <div class="absolute bottom-2 left-3 opacity-40 italic font-semibold text-lg">{page.pn}</div>
+    {/if}
   </div>
 </div>

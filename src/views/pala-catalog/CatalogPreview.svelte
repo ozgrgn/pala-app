@@ -5,6 +5,7 @@
   import { paginate } from "$services/catalogLayout";
   import { lang } from "$services/store";
   import CatalogPageView from "./CatalogPageView.svelte";
+  import TocPage from "./design/TocPage.svelte";
 
   let sections = [];
   let memberships = [];
@@ -15,6 +16,7 @@
   let compact = false; // ignore page breaks -> shows the automatic reflow
   let showDemo = true; // inject sample title / text / image blocks into the first section
   let scale = 0.45;
+  let design = "v2";
 
   const load = async () => {
     const [sec, mem] = await Promise.all([
@@ -54,6 +56,7 @@
     return { ...s, blocks };
   });
   $: layout = paginate(drawn);
+  $: sectionNo = new Map(layout.toc.map((t, i) => [t.section._id, i + 1]));
   $: oldPageCount = sections.reduce((n, s) => n + (s.legacyPages?.length || 0), 0);
 
   const name = (section) =>
@@ -76,6 +79,12 @@
       Dil
       <select bind:value={$lang} class="border rounded pl-2 pr-8 py-1 text-sm">
         <option value="de">Almanca</option><option value="tr">Türkçe</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-2">
+      Tasarım
+      <select bind:value={design} class="border rounded pl-2 pr-8 py-1 text-sm">
+        <option value="v2">Yeni</option><option value="classic">Eski</option>
       </select>
     </label>
     <label class="flex items-center gap-2"
@@ -113,8 +122,22 @@
     </div>
 
     <div class="flex flex-wrap justify-center gap-6 px-4">
+      {#if design === "v2"}
+        <div style="width:{210 * scale}mm;height:{297 * scale}mm" class="relative shrink-0">
+          <div class="absolute top-0 left-0 shadow-lg origin-top-left" style="transform:scale({scale})">
+            <TocPage toc={layout.toc} />
+          </div>
+        </div>
+      {/if}
       {#each layout.pages as page (page.pn)}
-        <CatalogPageView {page} {membership} {scale} />
+        <CatalogPageView
+          {page}
+          {membership}
+          {scale}
+          {design}
+          sectionNo={sectionNo.get(page.section._id)}
+          sectionCount={layout.toc.length}
+        />
       {/each}
     </div>
   </div>

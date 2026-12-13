@@ -1,0 +1,139 @@
+<script>
+  // One product in the catalog grid. Code and price are the two things a retailer
+  // orders by, so they share one strong line; name and details sit quietly below.
+  import { Translate, LocalizedUnitName } from "$services/language";
+  import { formatPrice, priceFor, cartonOf } from "$services/catalogFormat";
+
+  export let item;
+  export let membership;
+  export let wide = false; // full-row cell: picture left, text right
+
+  $: price = priceFor(item, membership);
+  $: carton = cartonOf(item);
+  $: image = item?.imageVariants?.md || item?.images?.[0]?.image;
+  $: name = item?.catalogName || item?.name || "";
+</script>
+
+{#if item}
+  <article class="cell" class:wide>
+    <div class="pic">
+      {#if image}<img src={image} alt={name} />{/if}
+    </div>
+    <div class="info">
+      <div class="line">
+        <span class="code">{item.no || ""}</span>
+        {#if price}
+          <span class="price">{formatPrice(price)}</span>
+        {:else}
+          <span class="soldout">{$Translate("catalog.soldOut")}</span>
+        {/if}
+      </div>
+      <h3 class="name">{name}</h3>
+      {#if item.catalogDesc1 || item.catalogDesc2}
+        <p class="desc">
+          {item.catalogDesc1 || ""}{#if item.catalogDesc1 && item.catalogDesc2}<span class="sep" />{/if}{item.catalogDesc2 || ""}
+        </p>
+      {/if}
+      {#if carton}
+        <p class="pack">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6-3 6 3v6l-6 3-6-3z M2 5l6 3 6-3 M8 8v6" /></svg>
+          {$LocalizedUnitName(carton._id, carton.name)} {carton.number} {$Translate("catalog.pieces")}
+        </p>
+      {/if}
+    </div>
+  </article>
+{/if}
+
+<style>
+  .cell {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    font-family: "Barlow", sans-serif;
+    color: #000;
+  }
+  .pic {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2mm 4mm 4mm;
+  }
+  .pic img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .info {
+    border-top: 0.3mm solid #e2dfdb;
+    padding-top: 2.5mm;
+  }
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3mm;
+    font-family: "Barlow Condensed", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .code {
+    font-weight: 600;
+    font-size: 13pt;
+    letter-spacing: 0.02em;
+  }
+  .price {
+    font-weight: 700;
+    font-size: 22pt;
+    line-height: 1;
+  }
+  .soldout {
+    font-weight: 600;
+    font-size: 13pt;
+    color: #bc0d0d;
+  }
+  .name {
+    margin: 1.5mm 0 0;
+    font-weight: 500;
+    font-size: 11pt;
+    line-height: 1.25;
+    min-height: 2.5em; /* always two lines, so neighbouring cells line up */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .desc,
+  .pack {
+    margin: 1mm 0 0;
+    font-size: 9pt;
+    color: #6b6764;
+  }
+  .sep::before {
+    content: ", ";
+  }
+  .pack {
+    display: flex;
+    align-items: center;
+    gap: 1.5mm;
+  }
+  .pack svg {
+    width: 3.6mm;
+    height: 3.6mm;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .wide {
+    flex-direction: row;
+    gap: 6mm;
+  }
+  .wide .pic {
+    flex: 1.3;
+  }
+  .wide .info {
+    flex: 1;
+    align-self: flex-end;
+  }
+</style>

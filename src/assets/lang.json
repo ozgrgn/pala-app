@@ -108,7 +108,14 @@
     "phase.cancel": "İptal",
     "phase.cargo": "Gönderildi",
     "phase.prepared": "Hazırlanıyor",
-    "phase.delivered": "Teslim edildi"
+    "phase.delivered": "Teslim edildi",
+    "catalog.soldOut": "Tükendi",
+    "catalog.carton": "Koli",
+    "catalog.pieces": "adet",
+    "catalog.priceNote": "Fiyatlar euro cinsinden net fiyattır, KDV hariç.",
+    "catalog.company": "Pala Export GmbH, Duisburg",
+    "catalog.toc": "İçindekiler",
+    "catalog.page": "Sayfa"
   },
   "de": {
     "Add": "Hinzufügen",
@@ -219,6 +226,13 @@
     "phase.cancel": "Storniert",
     "phase.cargo": "Versendet",
     "phase.prepared": "In Vorbereitung",
-    "phase.delivered": "Zugestellt"
+    "phase.delivered": "Zugestellt",
+    "catalog.soldOut": "Ausverkauft",
+    "catalog.carton": "Karton",
+    "catalog.pieces": "Stk.",
+    "catalog.priceNote": "Nettopreise in Euro, zzgl. MwSt.",
+    "catalog.company": "Pala Export GmbH, Duisburg",
+    "catalog.toc": "Inhalt",
+    "catalog.page": "Seite"
   }
 }
