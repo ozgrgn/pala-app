@@ -36,6 +36,17 @@ export const formatQuantity = (item) => {
 // Price groups in the data today: "DE", "NL - BE ", "GB - FR - PL - AT"
 // plus customer-specific groups ("Sama Food", "Bellahome", ...).
 export const suggestMembership = (country, memberships) => {
-  // TODO(business rule): map the country code to a price group.
-  return null;
+  const code = String(country || "").trim().toUpperCase();
+  if (!code || !Array.isArray(memberships)) return null;
+  // Country groups are named after the countries they cover ("DE", "NL - BE", "GB - FR - PL - AT").
+  // A group matches when one of its name parts is exactly the country code, so customer-specific
+  // groups ("Sama Food", "Bellahome", ...) are never suggested. No match -> null (admin picks).
+  return (
+    memberships.find((m) =>
+      String(m?.name || "")
+        .split("-")
+        .map((part) => part.trim().toUpperCase())
+        .includes(code)
+    ) || null
+  );
 };
