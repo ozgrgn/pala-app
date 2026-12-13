@@ -1,4 +1,5 @@
 <script>
+  import { Translate } from "$services/language";
   import { link } from "svelte-navigator";
 
   import { cats } from "$services/store";
@@ -37,7 +38,7 @@
             <h3
               class="text-sm font-semibold text-white tracking-wider uppercase "
             >
-              Kategoriler
+              {$Translate("footer.categories")}
             </h3>
             <div class="grid-rows-1">
               <div class="grid grid-cols-2 ">
@@ -84,7 +85,7 @@
             <h3
               class="text-sm font-semibold text-white tracking-wider uppercase"
             >
-              İLETİŞİM
+              {$Translate("footer.contact")}
             </h3>
 
             <div class="px-2">
@@ -146,7 +147,7 @@
         </a>
       </div>
       <p class="mt-8 text-base text-white md:mt-0 md:order-1">
-        Copyright © 2022 Tüm Hakları Saklıdır. - Pala Export
+        Copyright © {new Date().getFullYear()} {$Translate("footer.rights")} - Pala Export
       </p>
     </div>
   </div>

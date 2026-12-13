@@ -13,7 +13,6 @@
   import Test from "./views/pala-catalog/test.svelte";
   import CatalogPdf from "./views/pala-catalog/CatalogPdf.svelte";
 
-  lang.set("tr");
 
   onMount(() => {
     if (window.location.pathname == "" || window.location.pathname == "/") {

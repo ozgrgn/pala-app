@@ -42,7 +42,7 @@
     let customerResponse = await RestService.addCustomer(data);
     if (customerResponse && customerResponse.status) {
       ToastService.success(
-        "Kayıt Başarılı. Onay işleminden sonra bilgilendirileceksiniz"
+        $Translate("register.success")
       );
       sent = true;
       processing = false;
@@ -54,11 +54,11 @@
 
   const register = async () => {
     if (!country.value) {
-      ToastService.error("Lütfen Ülke Girin");
+      ToastService.error($Translate("register.countryRequired"));
       return;
     }
     if (!companyName.value) {
-      ToastService.error("Lütfen Firma İsmi Girin");
+      ToastService.error($Translate("register.companyRequired"));
       return;
     }
     processing = true;
@@ -94,7 +94,7 @@
   <div class="lg:flex gap-6">
     {#if !sent}
       <div class="w-full">
-        <h1 class="text-2xl font-bold py-4">YENİ BAYİ KAYDI</h1>
+        <h1 class="text-2xl font-bold py-4">{$Translate("register.title")}</h1>
         <div
           class="grid lg:grid-cols-2 content-center items-start justify-center h-full border"
         >
@@ -104,7 +104,7 @@
             >
               <div class="flex-auto px-4 lg:px-10 pt-0">
                 <h3 class="font-bold text-black/80 text-md">
-                  KULLANICI BİLGİLERİ
+                  {$Translate("register.userInfo")}
                 </h3>
               </div>
               <div class="flex-auto px-4 lg:px-10 pt-10">
@@ -113,7 +113,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-email"
                   >
-                    İsim
+                    {$Translate("form.firstName")}
                   </label>
 
                   <Input
@@ -121,7 +121,7 @@
                     bind:isValid={name.isValid}
                     bind:isDirty={name.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="Adınız"
+                    placeholder={$Translate("form.firstNamePh")}
                     required={true}
                   />
                 </div>
@@ -131,7 +131,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Soyisim
+                    {$Translate("form.lastName")}
                   </label>
 
                   <Input
@@ -139,7 +139,7 @@
                     bind:isValid={surname.isValid}
                     bind:isDirty={surname.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="Soyadınız"
+                    placeholder={$Translate("form.lastNamePh")}
                     required={true}
                   />
                 </div>
@@ -148,14 +148,14 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Mobil Telefon
+                    {$Translate("form.mobile")}
                   </label>
                   <Input
                     bind:value={mobile.value}
                     bind:isValid={mobile.isValid}
                     bind:isDirty={mobile.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50 w-full"}
-                    placeholder="Yetkili Mobil Telefon"
+                    placeholder={$Translate("form.mobilePh")}
                     required={true}
                     name={"mobile"}
                   />
@@ -165,7 +165,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    E-posta
+                    {$Translate("form.email")}
                   </label>
 
                   <Input
@@ -173,7 +173,7 @@
                     bind:isValid={email.isValid}
                     bind:isDirty={email.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="E-posta adresi"
+                    placeholder={$Translate("form.emailPh")}
                     required={true}
                     type={"email"}
                     name={"email"}
@@ -185,7 +185,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Şifre
+                    {$Translate("form.password")}
                   </label>
                   <PasswordInput
                     bind:value={password.value}
@@ -193,7 +193,7 @@
                     bind:isDirty={password.isDirty}
                     name={"password"}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="Şifre"
+                    placeholder={$Translate("form.password")}
                     required={true}
                     autocomplete={"new-password"}
                   />
@@ -206,7 +206,7 @@
               class="relative flex flex-col min-w-0 break-words w-full rounded-lg bg-blueGray-200 border-0"
             >
               <div class="flex-auto px-4 lg:px-10 pt-0">
-                <h3 class="font-bold text-black/80 text-md">FİRMA BİLGİLERİ</h3>
+                <h3 class="font-bold text-black/80 text-md">{$Translate("register.companyInfo")}</h3>
               </div>
               <div class="flex-auto px-4 lg:px-10 pt-10">
                 <div class="relative w-full mb-3">
@@ -214,7 +214,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-email"
                   >
-                    Firma İsmi
+                    {$Translate("form.companyName")}
                   </label>
 
                   <Input
@@ -222,7 +222,7 @@
                     bind:isValid={companyName.isValid}
                     bind:isDirty={companyName.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="Adınız"
+                    placeholder={$Translate("form.companyName")}
                     required={true}
                   />
                 </div>
@@ -231,14 +231,14 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Firma Telefon
+                    {$Translate("form.companyPhone")}
                   </label>
                   <Input
                     bind:value={phone.value}
                     bind:isValid={phone.isValid}
                     bind:isDirty={phone.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50 w-full"}
-                    placeholder="Telefon numaranız"
+                    placeholder={$Translate("form.companyPhonePh")}
                     required={true}
                     name={"phone"}
                   />
@@ -249,7 +249,7 @@
                       class="block text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-password"
                     >
-                      Ülke
+                      {$Translate("form.country")}
                     </label>
 
                     <CountrySelect
@@ -257,7 +257,7 @@
                       bind:isValid={country.isValid}
                       bind:isDirty={country.isDirty}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50 "}
-                      placeholder="Ülke"
+                      placeholder={$Translate("form.country")}
                       required={true}
                     />
                   </div>
@@ -266,7 +266,7 @@
                       class="block text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-password"
                     >
-                      Şehir
+                      {$Translate("form.city")}
                     </label>
 
                     <Input
@@ -274,7 +274,7 @@
                       bind:isValid={city.isValid}
                       bind:isDirty={city.isDirty}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                      placeholder="Ülke"
+                      placeholder={$Translate("form.city")}
                       required={true}
                     />
                   </div>
@@ -284,14 +284,14 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Posta Kodu
+                    {$Translate("form.postCode")}
                   </label>
                   <Input
                     bind:value={post.value}
                     bind:isValid={post.isValid}
                     bind:isDirty={post.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50 w-full"}
-                    placeholder="Posta Kodu"
+                    placeholder={$Translate("form.postCode")}
                     required={true}
                     name={"post"}
                   />
@@ -301,7 +301,7 @@
                     class="block text-blueGray-600 text-xs font-bold mb-2"
                     for="grid-password"
                   >
-                    Adres
+                    {$Translate("form.address")}
                   </label>
 
                   <Input
@@ -309,7 +309,7 @@
                     bind:isValid={street.isValid}
                     bind:isDirty={street.isDirty}
                     customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                    placeholder="Adres"
+                    placeholder={$Translate("form.address")}
                     required={true}
                     type={"text"}
                     name={"street"}
@@ -322,7 +322,7 @@
                     class="disabled:bg-blueGray-400 bg-red-500 text-white active:bg-blueGray-600 text-sm font-bold px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mb-1 w-fit"
                     type="button"
                   >
-                    KAYIT OL
+                    {$Translate("register.submit")}
                   </button>
                 </div>
               </div>
@@ -339,10 +339,10 @@
           src="/assets/img/logos/logo-light.png"
           alt=""
         />
-        Bayi kaydınız alınmıştır.<br /> Kaydınız incelendikten sonra
-        bilgilendirileceksiniz. <br /> Desteğe ihtiyacınız varsa lütfen
-        <span> <a href="mailto:info@pala.com"> info@pala.com</a> </span> adresine
-        iletin.
+        {$Translate("register.received")}<br />
+        {$Translate("register.success")}<br />
+        {$Translate("register.support")}
+        <a class="underline" href="mailto:info@palaexport.de">info@palaexport.de</a>
       </div>
     {/if}
   </div>

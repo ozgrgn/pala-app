@@ -1,8 +1,9 @@
 <script>
+  import { Translate } from "$services/language";
   import RestService from "$services/rest";
   import { salesItems } from "$services/store";
   import moment from "moment";
-  import { formatQuantity } from "$services/utils.js";
+  import { FormatQuantity } from "$services/language";
 
   let transactions;
   let filteredTransaction;
@@ -30,12 +31,12 @@
     <table>
       <thead>
         <tr class="border">
-          <th class="w-2/12"> Tarih </th>
-          <th class="w-2/12"> No </th>
-          <th class="w-3/12"> Firma </th>
-          <th class="w-2/12"> Toplam </th>
-          <th class="w-2/12"> Durumu </th>
-          <th class="hidden md:block w-2/12 pr-2 "> Detay </th>
+          <th class="w-2/12"> {$Translate("history.date")} </th>
+          <th class="w-2/12"> {$Translate("history.no")} </th>
+          <th class="w-3/12"> {$Translate("history.company")} </th>
+          <th class="w-2/12"> {$Translate("history.total")} </th>
+          <th class="w-2/12"> {$Translate("history.status")} </th>
+          <th class="hidden md:block w-2/12 pr-2 "> {$Translate("history.detail")} </th>
         </tr>
       </thead>
       <tbody>
@@ -55,16 +56,8 @@
                 {transaction.total} €
               </td>
               <td>
-                {transaction.phase == "order"
-                  ? "Sipariş"
-                  : transaction.phase == "cancel"
-                  ? "İptal"
-                  : transaction.phase == "cargo"
-                  ? "Gönderildi"
-                  : transaction.phase == "prepared"
-                  ? "Hazırlanıyor"
-                  : transaction.phase == "delivered"
-                  ? "Teslim Edildi"
+                {["order", "cancel", "cargo", "prepared", "delivered"].includes(transaction.phase)
+                  ? $Translate("phase." + transaction.phase)
                   : "-"}
               </td>
               <td
@@ -75,7 +68,7 @@
                   type="button"
                   on:click={() => transactionFilter(transaction._id)}
                 >
-                  DETAY
+                  {$Translate("history.detailBtn")}
                 </button>
               </td>
             </tr>
@@ -92,10 +85,10 @@
         <thead>
           <tr>
             <tr class="border">
-                <th class="w-5/12"> Ürün İsmi </th>
-                <th class="w-2/12"> Adet Fiyatı </th>
-                <th class="w-2/12"> Miktar </th>
-                <th class="w-3/12"> Toplam </th>
+                <th class="w-5/12"> {$Translate("history.product")} </th>
+                <th class="w-2/12"> {$Translate("history.unitPrice")} </th>
+                <th class="w-2/12"> {$Translate("history.quantity")} </th>
+                <th class="w-3/12"> {$Translate("history.total")} </th>
        
           </tr>
         </thead>
@@ -109,7 +102,7 @@
                 {salesItem.price} €
               </td>
               <td class="w-2/12">
-                {formatQuantity(salesItem)}
+                {$FormatQuantity(salesItem)}
               </td>
 
               <td class="w-3/12">

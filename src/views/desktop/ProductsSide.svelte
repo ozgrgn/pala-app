@@ -1,6 +1,6 @@
 <script>
+  import { Translate, LocalizedName, FormatQuantity } from "$services/language";
   import RestService from "$services/rest.js";
-  import { formatQuantity } from "$services/utils.js";
   import {TranslateApiMessage } from "../../services/language";
   import Select from "$components/Form/Select.svelte";
   import { link, navigate } from "svelte-navigator";
@@ -21,7 +21,7 @@ let tempSearch
   
     modal.set(
       bind(Alert, {
-        message: "Sepeti Onaylamak İstiyor musunuz?",
+        message: $Translate("cart.confirmQ"),
         answer: (message) => {
           if (message) {
             approve();
@@ -50,7 +50,7 @@ let tempSearch
         customerId = customers[0]._id;
       }
       else {
-        ToastService.error("Kullanıcıya Firma Tanımı Yapılmamış")
+        ToastService.error($Translate("cart.noCompany"))
       }
     }
 
@@ -78,7 +78,7 @@ let tempSearch
       
     });
     if (approveResponse["status"]) {
-      ToastService.success("Sepetiniz başarıyla gönderildi");
+      ToastService.success($Translate("cart.sent"));
       salesItems.set(null);
       loading=true
       window.location.reload();
@@ -103,16 +103,16 @@ const onKeyPress = e => {
     <div class="relative">
       <Input
         bind:value={tempSearch}
-        placeholder={"Ürün Arama"}
+        placeholder={$Translate("search.placeholder")}
         customClass="pl-10"
       />
       <div class="absolute top-2 left-2"><i class="bi bi-search" /></div>
-      <div class="absolute top-0 right-2 flex items-center justify-center"><button  on:click={()=>{search.set(tempSearch)}}  class="bg-[#17a34a] text-white text-sm px-2 mt-[0.4rem] h-6 rounded">Ara</button></div>
+      <div class="absolute top-0 right-2 flex items-center justify-center"><button  on:click={()=>{search.set(tempSearch)}}  class="bg-[#17a34a] text-white text-sm px-2 mt-[0.4rem] h-6 rounded">{$Translate("search.button")}</button></div>
 
     </div>
   </div>
   <div class="border p-4">
-    <h3 class="text-lg font-bold pb-2">KATEGORİLER</h3>
+    <h3 class="text-lg font-bold pb-2">{$Translate("side.categories")}</h3>
 
     <div class="flex flex-col justify-center">
       <a use:link href="/store/category/all">
@@ -121,7 +121,7 @@ const onKeyPress = e => {
             ? 'font-semibold'
             : ''}"
         >
-          Tümü
+          {$Translate("common.all")}
         </h2></a
       >
 
@@ -133,13 +133,13 @@ const onKeyPress = e => {
                 ? 'font-semibold'
                 : ''}"
             >
-              {cat.name}
+              {$LocalizedName(cat)}
             </h2></a
           >
         {/each}
         <div class="flex items-center pt-3">
           <input type="checkbox" on:click={campaign.set(!$campaign)} />
-          <h2 class="text-[#777] pl-1">Kampanyalı Ürünler</h2>
+          <h2 class="text-[#777] pl-1">{$Translate("side.campaign")}</h2>
         </div>
       {/if}
     </div>
@@ -147,7 +147,7 @@ const onKeyPress = e => {
 
 <div class="h-full top-0">
   <div class="sticky top-5 border p-4 my-4  ">
-    <h3 class="text-lg font-bold pb-2">SEPETİM</h3>
+    <h3 class="text-lg font-bold pb-2">{$Translate("cart.title")}</h3>
     {#if $salesItems && $salesItems.length > 0}
       <div class="flex flex-col gap-y-2">
         {#each $salesItems as salesItem, i}
@@ -156,7 +156,7 @@ const onKeyPress = e => {
               {salesItem.productName}
             </span>
             <span class="text-sm text-[#777] w-1/2 text-right pr-1"
-              >{formatQuantity(salesItem)}</span
+              >{$FormatQuantity(salesItem)}</span
             >
             <button
               on:click={() => {
@@ -172,7 +172,7 @@ const onKeyPress = e => {
         {/each}
         <div class="w-full flex justify-end pt-3">
           <span class="text-sm font-medium text-right text-[#777] w-2/3"
-            >Net Toplam:
+            >{$Translate("cart.net")}
           </span>
           <span class="text-sm font-medium text-[#777] w-1/3 pl-1 flex justify-end"
             >{Number(total).toFixed(2)} €</span
@@ -180,7 +180,7 @@ const onKeyPress = e => {
         </div>
         <div class="w-full flex justify-end pt-1">
           <span class="text-sm font-medium text-right text-[#777] w-2/3"
-            >{customers && customers[0].country=="de"?"%19":""} MwSt.:
+            >{customers && customers[0].country=="de"?"19 %":""} {$Translate("cart.vatLabel")}:
           </span>
           <span class="text-sm font-medium text-[#777] w-1/3 pl-1 flex justify-end"
             >{customers && customers[0].country=="de"?Number(total*0.19).toFixed(2):0} €</span
@@ -188,7 +188,7 @@ const onKeyPress = e => {
         </div>
         <div class="w-full flex justify-end pt-1">
           <span class="text-sm font-medium text-right text-[#777] w-2/3"
-            >Toplam Tutar:
+            >{$Translate("cart.total")}
           </span>
           <span class="text-sm font-medium text-[#777] w-1/3 pl-1 flex justify-end"
             >{Number(Number(total)+ Number((customers && customers[0].country=="de"?Number(total*0.19).toFixed(2):0))).toFixed(2)}€</span
@@ -199,7 +199,7 @@ const onKeyPress = e => {
             <Select
               bind:value={customerId}
               values={customers}
-              title={"Firma seçin"}
+              title={$Translate("cart.selectCompany")}
               valuesKey={"_id"}
               valuesTitleKey={"name"}
               customClass={"w-full focus:ring-0 ring-0 border-2 border-green-500"}
@@ -216,7 +216,7 @@ const onKeyPress = e => {
             type="button"
             disabled={loading}
           >
-            ONAYLA
+            {$Translate("cart.submit")}
           </button>
         </div>
       </div>

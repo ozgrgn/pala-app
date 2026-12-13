@@ -1,4 +1,8 @@
 <script>
+  import { lang } from "$services/store";
+  // The panel is Turkish-only until its German translation is done.
+  lang.set("tr");
+
   import FooterAdmin from "$components/Footers/FooterAdmin.svelte";
   import { Route, Router } from "svelte-navigator";
   import AdminNavbar from "./Navbar.svelte";

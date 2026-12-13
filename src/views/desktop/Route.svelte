@@ -3,7 +3,7 @@
   import { onDestroy } from "svelte";
   import { Route, Router } from "svelte-navigator";
   import Modal from "svelte-simple-modal";
-  import { modal } from "../../services/store";
+  import { modal, unitCatalog } from "../../services/store";
   import Header from "./Header/Header.svelte";
   import Home from "./Home/Home.svelte";
   import { user } from "$services/store";
@@ -15,6 +15,13 @@
   import History from "./History/History.svelte";
 
   const location = useLocation();
+
+  // Load unit master data once for translated unit names (public endpoint).
+  RestService.getUnits().then((res) => {
+    const map = {};
+    (res?.units || []).forEach((u) => (map[u._id] = u));
+    unitCatalog.set(map);
+  });
 
   let userAuthSubscription;
 

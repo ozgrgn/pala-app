@@ -1,4 +1,5 @@
 <script>
+  import { Translate, LocalizedName } from "$services/language";
   import RestService from "$services/rest";
   import { user, cats,membership } from "$services/store";
   import { link, navigate, useLocation } from "svelte-navigator";
@@ -8,10 +9,11 @@
 
   import { onDestroy } from "svelte";
   import AItem from "./AItem.svelte";
+  import LangSwitch from "$components/LangSwitch.svelte";
   const preLogout = () => {
     modal.set(
       bind(Alert, {
-        message: "Çıkış Yapmak İstediğinizden Emin misiniz ?",
+        message: $Translate("header.logoutConfirm"),
         answer: (message) => {
           if (message) {
           setTimeout(() => {
@@ -85,7 +87,7 @@
         on:focus
         on:blur
       >
-        <div class="w-full px-2 md:px-6 ">Kategoriler</div>
+        <div class="w-full px-2 md:px-6 ">{$Translate("header.categories")}</div>
         <div
           class="flex flex-col absolute  min-w-full whitespace-nowrap left-0 top-6 bg-white rounded-b-lg md:p-2 box-shadow shadow-lg {hover
             ? 'opacity-100'
@@ -98,7 +100,7 @@
               ? 'opacity-100'
               : '  opacity-0 h-0'}"
             active={$location.pathname == `/cats/all`}
-            path="/store/category/all">Tümü</AItem
+            path="/store/category/all">{$Translate("common.all")}</AItem
           >
           {#if $cats}
             {#each $cats as cat}
@@ -108,26 +110,27 @@
                   ? 'opacity-100'
                   : '  opacity-0 h-0'}"
                 active={$location.pathname == `/cats/${cat.perma}`}
-                path="/store/category/{cat._id}">{cat.name}</AItem
+                path="/store/category/{cat._id}">{$LocalizedName(cat)}</AItem
               >
             {/each}
           {/if}
         </div>
       </div>
       <div class="flex justify-center items-center ">
-        <a use:link href={`/store/history`} class="px-2 ">Siparişlerim</a>
+        <a use:link href={`/store/history`} class="px-2 ">{$Translate("header.orders")}</a>
       </div>
       <div class="">
         <a use:link href={`/store/member-info`} class=""
-          ><span class="hidden md:block px-6">Üyelik Bilgilerim</span><span
-            class="flex md:hidden">Bilgilerim</span
+          ><span class="hidden md:block px-6">{$Translate("header.account")}</span><span
+            class="flex md:hidden">{$Translate("header.accountShort")}</span
           ></a
         >
       </div>
     
     </div>
     
-    <div class="w-1/4 flex flex-col justify-center px-2 md:px-0 ">
+    <div class="w-1/4 flex items-center justify-start gap-4 px-2 md:px-0 ">
+      <LangSwitch />
       {#if $user}
         <div
           on:click={() => {
@@ -136,8 +139,8 @@
           class="flex cursor-pointer"
         >
           <i class="hidden md:block text-black bi bi-person-fill px-2" />
-          <span class="hidden md:block">Çıkış Yap</span><span
-            class="block md:hidden">Çıkış</span
+          <span class="hidden md:block">{$Translate("header.logout")}</span><span
+            class="block md:hidden">{$Translate("header.logoutShort")}</span
           >
         </div>
       {:else}
@@ -147,7 +150,7 @@
           on:click={() => {}}
           class="flex cursor-pointer"
         >
-          <i class="text-black bi bi-person-fill px-2" /> Kayıt Ol
+          <i class="text-black bi bi-person-fill px-2" /> {$Translate("header.register")}
         </a>
       {/if}
     </div>

@@ -1,4 +1,5 @@
 <script>
+  import { Translate, LocalizedUnitName } from "$services/language";
   import { link } from "svelte-navigator";
   import ToastService from "$services/toast";
   import { membership, salesItems } from "$services/store";
@@ -24,7 +25,7 @@
 
   const salesItemAction = async () => {
     if (product.price < 0.00000000001) {
-      ToastService.error("Bu ürünün fiyatı ile ilgili lütfen iletişim kurunuz");
+      ToastService.error($Translate("card.contactForPrice"));
       return;
     }
 
@@ -74,7 +75,7 @@
 
   const plusItem = async () => {
     if (!selectedUnit) {
-      ToastService.error("Lütfen Birim Seçiniz");
+      ToastService.error($Translate("card.selectUnit"));
       return;
     }
     salesItem.quantity = salesItem.quantity + 1;
@@ -82,7 +83,7 @@
   };
   const minusItem = async () => {
     if (!selectedUnit) {
-      ToastService.error("Lütfen Birim Seçiniz");
+      ToastService.error($Translate("card.selectUnit"));
       return;
     }
     if (salesItem.quantity != 0) salesItem.quantity = salesItem.quantity - 1;
@@ -166,9 +167,10 @@ findProductImage()
           <UnitSelect
             bind:value={unit}
             values={product.units}
-            title={"Birim"}
+            title={$Translate("card.unit")}
             valuesKey={"_id"}
             isUnit={true}
+            labelFn={(u) => $LocalizedUnitName(u._id, u.name)}
             valuesTitleKey={"name"}
             customClass={"w-full focus:ring-0 ring-0 w-28 pr-0"}
             change={() => {
@@ -231,9 +233,10 @@ findProductImage()
           <UnitSelect
             bind:value={unit}
             values={product.units}
-            title={"Birim"}
+            title={$Translate("card.unit")}
             ww={"number"}
             isUnit={true}
+            labelFn={(u) => $LocalizedUnitName(u._id, u.name)}
             valuesKey={"_id"}
             valuesTitleKey={"name"}
             customClass={"w-full focus:ring-0 ring-0 text-md w-36 "}

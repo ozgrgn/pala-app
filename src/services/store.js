@@ -17,15 +17,19 @@ admin.subscribe((value) => {
   localStorage.setItem("admin", JSON.stringify(value));
 });
 
-const _lang =
-  localStorage.getItem("lang") && localStorage.getItem("lang") != "null"
-    ? localStorage.getItem("lang")
-    : (navigator.language || navigator.userLanguage).split("-")[0];
+// Saved choice first; otherwise Turkish browsers get Turkish, everyone else German.
+const _savedLang = localStorage.getItem("lang");
+const _lang = ["de", "tr"].includes(_savedLang)
+  ? _savedLang
+  : String(navigator.language || navigator.userLanguage || "").toLowerCase().startsWith("tr")
+  ? "tr"
+  : "de";
 
 document.documentElement.setAttribute("lang", _lang);
 export const lang = writable(_lang);
 lang.subscribe((value) => {
   localStorage.setItem("lang", value);
+  document.documentElement.setAttribute("lang", value);
 
 });
 
@@ -42,6 +46,9 @@ export const panelDrawer = writable(true);
 export const campaign = writable(false);
 export const activePage = writable(null);
 export const membership = writable(null);
+// Unit master data keyed by id; product.units only hold a name snapshot, so the
+// translated name (nameDe) is looked up here.
+export const unitCatalog = writable({});
 export const activeCatalogPage = writable(null);
 export const refreshCatalogSide= writable(false);
 

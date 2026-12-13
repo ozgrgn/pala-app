@@ -1,4 +1,5 @@
 <script>
+  import { Translate } from "$services/language";
   export let message = null;
   export let answer = () => {};
 </script>
@@ -13,13 +14,13 @@
     class="bg-green-500 hover:bg-green-600 text-white font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
     type="button"
   >
-    Onayla
+    {$Translate("common.confirm")}
   </button>
   <button
     on:click={answer(false)}
     class="bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
     type="button"
   >
-    İptal
+    {$Translate("common.cancel")}
   </button>
 </div>

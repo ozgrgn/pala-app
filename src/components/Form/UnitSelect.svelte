@@ -17,6 +17,8 @@
   export let required;
   export let disabled;
   export let all;
+  // Optional (item) => label override, e.g. a translated unit name.
+  export let labelFn = null;
 
   let validate, validity;
 
@@ -55,7 +57,7 @@
       {#if valuesTitleKeySub}
         {_value[valuesTitleKey][valuesTitleKeySub]}
       {:else if isUnit && _value["number"]}
-        {_value[valuesTitleKey] + " (" + _value["number"] + ")"}
+        {(labelFn ? labelFn(_value) : _value[valuesTitleKey]) + " (" + _value["number"] + ")"}
       {:else}{_value[valuesTitleKey]}
         {#if secondTitleKey}
           - {_value[secondTitleKey]}

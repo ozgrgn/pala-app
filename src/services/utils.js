@@ -17,17 +17,6 @@ export const params = (searchQueryString) => {
     new URLSearchParams(searchQueryString || window.location.search).entries()
   );
 };
-// Human readable quantity of a cart / order line, e.g. "10 Koli (240 adet)" or "10 adet".
-// Old orders have no unitName/unitNumber saved: fall back to the total piece count.
-export const formatQuantity = (item) => {
-  if (!item) return "";
-  const pieces = Number(item.totalNumber) || 0;
-  if (!item.unitName || !item.unitNumber || Number(item.unitNumber) === 1) {
-    return `${pieces || item.quantity} adet`;
-  }
-  return `${item.quantity} ${item.unitName} (${pieces} adet)`;
-};
-
 // Suggest a price group (membership) for a newly registered customer, based on the
 // country code chosen at registration ("de", "nl", "at", ...). Used to preselect the
 // group in the one-click approval dialog; the admin can always change it.

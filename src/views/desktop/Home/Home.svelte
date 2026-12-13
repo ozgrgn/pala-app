@@ -1,4 +1,5 @@
 <script>
+  import { Translate, LocalizedName } from "$services/language";
   import HomeSlider from "./HomeSlider.svelte";
   import RestService from "$services/rest";
   import { link } from "svelte-navigator";
@@ -22,7 +23,7 @@
             <div class="flex justify-center border-b">
             <img class=" h-52 object-fit" src="{cat?.images[0]?.image?cat?.images[0]?.image:"/assets/img/gorsel.jpeg"}" alt="" />
           </div>
-            <h3 class="text-lg font-semibold uppercase h-20 py-2">{cat.name}</h3>
+            <h3 class="text-lg font-semibold uppercase h-20 py-2">{$LocalizedName(cat)}</h3>
             <p class="pb-3 text-ellipsis overflow-hidden px-4 h-20">
               {cat.note?cat.note:""}
             </p>
@@ -30,7 +31,7 @@
               class=" bottom-2 mb-4 border-2 border-red-500 hover:bg-red-500 px-4 py-2 text-black hover:text-white active:bg-dark-300 text-sm font-bold uppercase rounded outline-none focus:outline-none  ease-linear transition-all duration-150"
               type="button"
             >
-              ÜRÜNLER
+              {$Translate("home.products")}
             </button>
           </div>
         </a>

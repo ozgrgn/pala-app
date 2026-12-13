@@ -22,7 +22,7 @@ let userInfo
   const updateUser = async () => {
     userInfo
     if (userInfo.phone.replace(/\s/g, "").length < 10) {
-      ToastService.error("Telefon numaranızı kontrol ediniz.");
+      ToastService.error($Translate("member.phoneCheck"));
       return;
     }
     let response = await RestService.updateUser($user.userId, userInfo);
@@ -38,7 +38,7 @@ let userInfo
     <div class="lg:flex gap-6">
    
         <div class="w-full">
-          <h1 class="text-xl font-bold py-4">ÜYELİK BİLGİLERİNİ GÜNCELLE</h1>
+          <h1 class="text-xl font-bold py-4">{$Translate("member.title")}</h1>
           <div
             class="grid lg:grid-cols-1 content-center items-start justify-center h-full  border"
           >
@@ -48,7 +48,7 @@ let userInfo
               >
                 <div class="flex-auto px-4 lg:px-10 pt-0">
                   <h3 class="font-bold text-black/80 text-md">
-                    KULLANICI BİLGİLERİ
+                    {$Translate("register.userInfo")}
                   </h3>
                 </div>
                 {#if userInfo}
@@ -58,13 +58,13 @@ let userInfo
                       class="block  text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-email"
                     >
-                      İsim
+                      {$Translate("form.firstName")}
                     </label>
   
                     <Input
                       bind:value={userInfo.fullName}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                      placeholder="Adınız"
+                      placeholder={$Translate("form.firstNamePh")}
                       required={true}
                     />
                   </div>
@@ -74,12 +74,12 @@ let userInfo
                       class="block  text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-password"
                     >
-                       Telefon
+                       {$Translate("form.phone")}
                     </label>
                     <Input
                       bind:value={userInfo.phone}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50 w-full"}
-                      placeholder="Yetkili Mobil Telefon"
+                      placeholder={$Translate("form.mobilePh")}
                       required={true}
                       name={"mobile"}
                     />
@@ -89,13 +89,13 @@ let userInfo
                       class="block  text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-password"
                     >
-                      E-posta
+                      {$Translate("form.email")}
                     </label>
   
                     <Input
                       bind:value={userInfo.email}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                      placeholder="E-posta adresi"
+                      placeholder={$Translate("form.emailPh")}
                       required={true}
                       type={"email"}
                       name={"email"}
@@ -108,13 +108,13 @@ let userInfo
                       class="block  text-blueGray-600 text-xs font-bold mb-2"
                       for="grid-password"
                     >
-                      Şifre
+                      {$Translate("form.password")}
                     </label>
                     <PasswordInput
                       bind:value={userInfo.password}
                       name={"password"}
                       customClass={"text-primary placeholder:text-primary placeholder:opacity-50"}
-                      placeholder="Şifre"
+                      placeholder={$Translate("form.password")}
                       required={true}
                       autocomplete={"new-password"}
                     />
@@ -129,7 +129,7 @@ let userInfo
                       class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
                       type="button"
                     >
-                      Güncelle
+                      {$Translate("member.update")}
                     </button>
                   </div>
                 </div>

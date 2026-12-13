@@ -33,6 +33,7 @@
 
   let values = [
     { key: "name", customValue: null },
+    { key: "nameDe", customValue: null },
     { key: "note", customValue: null },
     { key: "isActive", customValue: null },
   ];
@@ -137,6 +138,22 @@
                 bind:isValid={unit.name.isValid}
                 placeholder={"Birim İsmi"}
                 required={true}
+              />
+            </div>
+          </div>
+            <div class="w-full lg:w-3/12 px-4">
+            <div class="relative w-full mb-3">
+              <label
+                class="block  text-blueGray-600 text-xs font-bold mb-2"
+                for="grid-name"
+              >
+                  Almanca isim (mağaza ve katalog)
+              </label>
+              <Input
+                bind:value={unit.nameDe.value}
+                bind:isValid={unit.nameDe.isValid}
+                placeholder={"Almanca isim, boşsa Türkçe isim kullanılır"}
+                required={false}
               />
             </div>
           </div>

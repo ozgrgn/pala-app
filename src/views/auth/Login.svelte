@@ -6,6 +6,7 @@
   import RestService from "../../services/rest";
   import { user } from "../../services/store";
   import ToastService from "../../services/toast";
+  import LangSwitch from "../../components/LangSwitch.svelte";
   let emailFromInput;
   let password;
   let emailFromInputIsValid;
@@ -27,7 +28,7 @@
         navigate("/store/home");
       }
 
-      ToastService.success("İşlem başarılı");
+      ToastService.success($Translate("common.success"));
     } else {
       console.log("eerrro", response);
       if (
@@ -41,9 +42,10 @@
 </script>
 
 <div class="container mx-auto ">
+  <div class="flex justify-end pt-4"><LangSwitch /></div>
   <div class="lg:flex gap-6">
     <div class="lg:w-1/2">
-      <h1 class="text-2xl font-bold py-4">GİRİŞ YAP</h1>
+      <h1 class="text-2xl font-bold py-4">{$Translate("login.title")}</h1>
       <div
         class="flex content-center items-center justify-center h-full  border"
       >
@@ -106,7 +108,7 @@
                   class="disabled:bg-blueGray-400 bg-red-500 text-white active:bg-blueGray-600 text-sm font-bold  px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 w-full "
                   type="button"
                 >
-                  GİRİŞ YAP
+                  {$Translate("login.title")}
                 </button>
               </div>
             </div>
@@ -123,7 +125,7 @@
             </div>
             <!-- <div class="w-1/2 text-right">
             <a use:link href="/auth/register" class="text-blueGray-200">
-              <small>Create new account</small>
+              <small>{$Translate("login.createAccount")}</small>
             </a>
           </div> -->
           </div>
@@ -131,7 +133,7 @@
       </div>
     </div>
     <div class="lg:w-1/2">
-      <h1 class="text-2xl font-bold py-4">YENİ BAYİ OLUŞTUR</h1>
+      <h1 class="text-2xl font-bold py-4">{$Translate("login.newDealer")}</h1>
       <div
         class="flex content-center items-start justify-center h-full pt-10 border"
       >
@@ -141,13 +143,11 @@
           >
             <div class="flex-auto px-4 lg:px-10 pt-0">
               <h3 class="font-bold text-black/80 text-md">
-                KULLANICI ve FİRMA KAYDI
+                {$Translate("login.newDealerSub")}
               </h3>
 
               <p class="pt-6 leading-7">
-                Sign up for a free account at our store. Registration is quick
-                and easy. It allows you to be able to order from our shop. To
-                start shopping click register.
+                {$Translate("login.newDealerText")}
               </p>
 
               <a use:link href="/register">
@@ -156,7 +156,7 @@
                     class="disabled:bg-blueGray-400 bg-red-500 text-white active:bg-blueGray-600 text-sm font-bold  px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 w-full "
                     type="button"
                   >
-                    YENİ BAYİ OLUŞTUR
+                    {$Translate("login.newDealer")}
                   </button>
                 </div>
               </a>
