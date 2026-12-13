@@ -45,8 +45,11 @@
 {/if}
 
 <style>
+  /* one framed unit: picture on white, details on the grey band, same outline */
   .cell {
     height: 100%;
+    box-sizing: border-box;
+    border: 0.35mm solid #d9d9d5;
     display: flex;
     flex-direction: column;
     font-family: "Barlow", sans-serif;
@@ -58,7 +61,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2mm 4mm 4mm;
+    padding: 4mm 5mm;
   }
   .pic img {
     max-width: 100%;
@@ -92,7 +95,7 @@
     padding: 1.2mm 2.6mm 1.2mm 4mm;
     clip-path: polygon(2.2mm 0, 100% 0, 100% 100%, 2.2mm 100%, 0 50%);
     align-self: center;
-    margin-right: -3mm; /* runs to the cell edge */
+    margin-right: -3mm; /* runs to the frame */
   }
   .soldout {
     font-weight: 600;
@@ -141,6 +144,8 @@
   }
   .wide .info {
     flex: 1;
-    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
   }
 </style>
