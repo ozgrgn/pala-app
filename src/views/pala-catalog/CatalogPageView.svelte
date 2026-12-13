@@ -22,7 +22,7 @@
     style="width:210mm;height:297mm;transform:scale({scale})"
   >
     {#if page.items[0]?.span === 4}
-      <img class="w-full h-full object-cover" src={page.items[0].block.image} alt="" />
+      <img class="w-full h-full object-cover" src={page.items[0].block.variants?.lg || page.items[0].block.image} alt="" />
     {:else}
       <div class="absolute top-6 left-4 opacity-40 italic font-semibold text-lg underline">
         {sectionName(page.section, $lang)}
@@ -42,7 +42,7 @@
                 <OneItem {membership} item={item.block.product} />
               {/key}
             {:else if item.block.kind === "image"}
-              <img class="w-full h-full object-contain" src={item.block.image} alt="" />
+              <img class="w-full h-full object-contain" src={item.block.variants?.md || item.block.image} alt="" />
             {:else if item.block.kind === "title"}
               <div class="h-full flex items-center justify-center text-center">
                 <h2 class="text-5xl font-black uppercase tracking-tight">{txt(item.block, $lang)}</h2>
