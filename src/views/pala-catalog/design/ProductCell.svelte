@@ -66,12 +66,12 @@
     object-fit: contain;
   }
   .info {
-    border-top: 0.3mm solid #e2dfdb;
-    padding-top: 2.5mm;
+    background: #f2f2f0;
+    padding: 2.5mm 3mm 2.5mm;
   }
   .line {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 3mm;
     font-family: "Barlow Condensed", sans-serif;
@@ -82,10 +82,17 @@
     font-size: 13pt;
     letter-spacing: 0.02em;
   }
+  /* price tag: brand red with a notched left edge, like a shelf label */
   .price {
     font-weight: 700;
-    font-size: 22pt;
+    font-size: 19pt;
     line-height: 1;
+    color: #fff;
+    background: #bc0d0d;
+    padding: 1.2mm 2.6mm 1.2mm 4mm;
+    clip-path: polygon(2.2mm 0, 100% 0, 100% 100%, 2.2mm 100%, 0 50%);
+    align-self: center;
+    margin-right: -3mm; /* runs to the cell edge */
   }
   .soldout {
     font-weight: 600;
