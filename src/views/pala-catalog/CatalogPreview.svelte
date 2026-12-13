@@ -4,7 +4,7 @@
   import RestService from "$services/rest";
   import { paginate } from "$services/catalogLayout";
   import { lang } from "$services/store";
-  import OneItem from "./CatalogItems/OneItem.svelte";
+  import CatalogPageView from "./CatalogPageView.svelte";
 
   let sections = [];
   let memberships = [];
@@ -61,7 +61,6 @@
     section.title ||
     section.category?.name ||
     "";
-  const txt = (b) => ($lang === "de" && b.textDe) || b.text || b.textDe || "";
 </script>
 
 <div class="not-printable sticky top-0 z-50 bg-white border-b shadow-sm">
@@ -115,51 +114,7 @@
 
     <div class="flex flex-wrap justify-center gap-6 px-4">
       {#each layout.pages as page (page.pn)}
-        <div style="width:{210 * scale}mm;height:{297 * scale}mm" class="relative">
-          <div
-            class="absolute top-0 left-0 bg-white shadow-lg origin-top-left text-black"
-            style="width:210mm;height:297mm;transform:scale({scale})"
-          >
-            {#if page.items[0]?.span === 4}
-              <img class="w-full h-full object-cover" src={page.items[0].block.image} alt="" />
-            {:else}
-              <div class="absolute top-6 left-4 opacity-40 italic font-semibold text-lg underline">
-                {name(page.section)}
-              </div>
-              <div
-                class="absolute top-0 right-4 h-28 w-40 p-3 pt-5 flex justify-center items-center shadow-xl bg-white"
-              >
-                <img src="/assets/img/logos/kochmaster.png" alt="" />
-              </div>
-              <div class="grid grid-cols-2 grid-rows-2 gap-8 h-full p-10 pt-32 pb-20">
-                {#each page.items as item}
-                  <div class={item.span === 2 ? "col-span-2" : ""}>
-                    {#if !item.block}
-                      <div />
-                    {:else if item.block.kind === "product"}
-                      {#key membership}
-                        <OneItem {membership} item={item.block.product} />
-                      {/key}
-                    {:else if item.block.kind === "image"}
-                      <img class="w-full h-full object-contain" src={item.block.image} alt="" />
-                    {:else if item.block.kind === "title"}
-                      <div class="h-full flex items-center justify-center">
-                        <h2 class="text-5xl font-black uppercase tracking-tight">{txt(item.block)}</h2>
-                      </div>
-                    {:else if item.block.kind === "text"}
-                      <div class="h-full flex items-center px-6">
-                        <p class="text-2xl leading-relaxed text-gray-700">{txt(item.block)}</p>
-                      </div>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            {/if}
-            <div class="absolute bottom-2 left-3 opacity-40 italic font-semibold text-lg">
-              {page.pn}
-            </div>
-          </div>
-        </div>
+        <CatalogPageView {page} {membership} {scale} />
       {/each}
     </div>
   </div>

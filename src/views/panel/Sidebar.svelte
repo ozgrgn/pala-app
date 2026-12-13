@@ -115,8 +115,18 @@
           href={"/panel/catalogImages"}
         />
         <SideMenuButton
+          icon={"bi bi-grid-1x2"}
+          title={"Katalog Oluşturucu"}
+          href={"/catalog/builder"}
+        />
+        <SideMenuButton
+          icon={"bi bi-eye"}
+          title={"Yeni Katalog Önizleme"}
+          href={"/catalog/preview"}
+        />
+        <SideMenuButton
           icon={"bi bi-gear"}
-          title={"Katalog Builder"}
+          title={"Eski Katalog Builder"}
           href={"/catalog"}
         />
         <SideMenuButton

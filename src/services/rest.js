@@ -123,6 +123,15 @@ const getCatalogSections = (visibleOnly, tokenType = "admin") => {
   if (visibleOnly) data.visibleOnly = true;
   return Http.get(`${ENV.API_URL}/catalogSection`, data, tokenType);
 };
+const getCatalogSection = (sectionId) =>
+  Http.get(`${ENV.API_URL}/catalogSection/${sectionId}`, {}, "admin");
+const addCatalogSection = (data) => Http.post(`${ENV.API_URL}/catalogSection`, data, "admin");
+const updateCatalogSection = (sectionId, data) =>
+  Http.put(`${ENV.API_URL}/catalogSection/${sectionId}`, data, "admin");
+const reorderCatalogSections = (sectionIds) =>
+  Http.put(`${ENV.API_URL}/catalogSection/order`, { sectionIds }, "admin");
+const deleteCatalogSection = (sectionId) =>
+  Http.delete(`${ENV.API_URL}/catalogSection/${sectionId}`, {}, "admin");
 const addCatalogPage = (data) => {
   return Http.post(`${ENV.API_URL}/catalogPage`, data, "admin");
 };
@@ -607,6 +616,11 @@ export default {
   //Cats
   getCats,
   getCatalogSections,
+  getCatalogSection,
+  addCatalogSection,
+  updateCatalogSection,
+  reorderCatalogSections,
+  deleteCatalogSection,
   getCat,
   addCat,
   updateCat,

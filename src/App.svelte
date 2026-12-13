@@ -13,6 +13,7 @@
   import Test from "./views/pala-catalog/test.svelte";
   import CatalogPdf from "./views/pala-catalog/CatalogPdf.svelte";
   import CatalogPreview from "./views/pala-catalog/CatalogPreview.svelte";
+  import CatalogSectionBuilder from "./views/pala-catalog/CatalogSectionBuilder.svelte";
 
 
   onMount(() => {
@@ -34,6 +35,7 @@
   <Route path="catalog" component={CatalogIndex} />
   <Route path="catalog/pdf" component={CatalogPdf} />
   <Route path="catalog/preview" component={CatalogPreview} />
+  <Route path="catalog/builder" component={CatalogSectionBuilder} />
 
   <Route path="test/*" component={Test} />
 
