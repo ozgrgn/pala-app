@@ -591,6 +591,10 @@ const deleteAdmin = (adminId) => {
   return Http.delete(`${ENV.API_URL}/admin/${adminId}`);
 };
 
+const getPermissionGroups = () => {
+  return Http.get(`${ENV.API_URL}/admin/permissionGroup`, {}, "admin");
+};
+
 const addAdmin = (data) => {
   return Http.post(`${ENV.API_URL}/admin`, data);
 };
@@ -718,6 +722,7 @@ export default {
   renewPassword,
   setAdminPermissionGroup,
   addAdmin,
+  getPermissionGroups,
   updateAdmin,
   updateAdminStatusById,
   getAdmins,

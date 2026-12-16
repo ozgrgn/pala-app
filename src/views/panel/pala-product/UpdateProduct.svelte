@@ -78,6 +78,13 @@
     ).toString();
   };
 
+  // Catalog template: left + right description share one line (about 45 chars fit)
+  $: descLen = product
+    ? (product.catalogDesc1?.value || "").trim().length +
+      (product.catalogDesc2?.value || "").trim().length +
+      ((product.catalogDesc1?.value || "").trim() && (product.catalogDesc2?.value || "").trim() ? 2 : 0)
+    : 0;
+
   const updateProduct = async () => {
     if (product.stockCount.value == null) {
       product.stockCount.value = 0;
@@ -358,9 +365,7 @@
                   class="block text-blueGray-600 text-xs font-bold mb-2"
                   for="grid-name"
                 >
-                  Katalog Sol Açıklama Max: 20-{product.no.value?.length
-                    ? product.no.value?.length
-                    : 0}
+                  Katalog Sol Açıklama
                 </label>
                 <Input
                   bind:value={product.catalogDesc1.value}
@@ -376,9 +381,7 @@
                   class="block text-blueGray-600 text-xs font-bold mb-2"
                   for="grid-name"
                 >
-                  Katalog Sağ Açıklama Max: 20-{product.no.value?.length
-                    ? product.no.value?.length
-                    : 0}
+                  Katalog Sağ Açıklama
                 </label>
                 <Input
                   bind:value={product.catalogDesc2.value}
@@ -386,6 +389,9 @@
                   placeholder={"Açıklama Sağ"}
                   required={true}
                 />
+                <span class="text-xs {descLen > 45 ? 'text-amber-700 font-semibold' : 'text-gray-500'}">
+                  Sol + sağ: {descLen} / 45 karakter · {descLen > 45 ? "tek satıra sığmıyor, katalogda alta taşar" : "katalogda tek satır"}
+                </span>
               </div>
             </div>
 

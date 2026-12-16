@@ -3,396 +3,168 @@
   import ToastService from "$services/toast";
   import { Translate, TranslateApiMessage } from "$services/language.js";
   import { navigate } from "svelte-navigator";
-  import Input from "$components/Form/Input.svelte";
-  import Select from "$components/Form/Select.svelte";
-  import ImageArray from "$components/Form/ImageArray.svelte";
-  import Textarea from "$components/Form/Textarea.svelte";
-  import NumberInput from "$components/Form/NumberInput.svelte";
-  import Switch from "$components/Switch.svelte";
-  import CountrySelect from "$components/Form/CountrySelect.svelte";
+  import FormPage from "$components/Panel/FormPage.svelte";
+  import Section from "$components/Panel/Section.svelte";
+  import Field from "$components/Panel/Field.svelte";
+  import Toggle from "$components/Panel/Toggle.svelte";
+  import ImageUploader from "$components/Panel/ImageUploader.svelte";
 
-  let values = [
-    { key: "no", customValue: null },
-    { key: "name", customValue: null },
-    { key: "surname", customValue: null },
-    { key: "country", customValue: null },
-    { key: "street", customValue: null },
-    { key: "post", customValue: null },
-    { key: "city", customValue: null },
-    { key: "person", customValue: null },
-    { key: "phone", customValue: null },
-    { key: "mobile", customValue: null },
-    { key: "email", customValue: null },
-    { key: "note", customValue: null },
-    { key: "user", customValue: null },
-    { key: "status", customValue: null },
-    { key: "isActive", customValue: false },
-    { key: "images", customValue: null },
+  // ISO codes as stored by the store signup (VAT logic checks "de")
+  const COUNTRIES = [
+    ["de", "Almanya"], ["at", "Avusturya"], ["nl", "Hollanda"], ["be", "Belçika"],
+    ["fr", "Fransa"], ["gb", "Birleşik Krallık"], ["pl", "Polonya"], ["dk", "Danimarka"],
+    ["ch", "İsviçre"], ["lu", "Lüksemburg"], ["se", "İsveç"], ["no", "Norveç"],
+    ["fi", "Finlandiya"], ["it", "İtalya"], ["es", "İspanya"], ["pt", "Portekiz"],
+    ["ie", "İrlanda"], ["cz", "Çekya"], ["sk", "Slovakya"], ["hu", "Macaristan"],
+    ["si", "Slovenya"], ["hr", "Hırvatistan"], ["ro", "Romanya"], ["bg", "Bulgaristan"],
+    ["gr", "Yunanistan"], ["tr", "Türkiye"],
   ];
 
-  let customer = {};
+  let form = {
+    no: "", name: "", surname: "", person: "", user: "",
+    phone: "", mobile: "", email: "",
+    country: "de", city: "", post: "", street: "",
+    note: "", isActive: false,
+  };
   let images = [];
-  let users;
-  let units;
-  let deleteImage = (index) => {
-    images.splice(index, 1);
-    images = images;
-  };
+  let uploading = false;
+  let saving = false;
+  let users = [];
+  let userSearch = "";
 
-  values.map((v) => {
-    if (v.defaultValue) {
-      customer[v.key] = { value: v.defaultValue };
-    } else {
-      customer[v.key] = {};
-    }
-  });
-  const getUsers = async () => {
-    let response = await RestService.getUsers(undefined, undefined,true);
-    users = response["users"];
-  };
-  getUsers();
+  RestService.getUsers(500, 0).then((r) => (users = r?.users || []));
 
-  const addCustomer = async () => {
-    if(!customer.country.value) {
-  ToastService.error(
-        "Lütfen Ülke Girin"
-      );
-      return
-}
-    let data = {};
-    data.images = images;
-    data.units = units;
-    if (!customer.isActive.value) {
-      customer.isActive.value = false;
+  $: userOptions = users
+    .filter((u) => {
+      const q = userSearch.trim().toLowerCase();
+      return !q || `${u.fullName || ""} ${u.email || ""}`.toLowerCase().includes(q);
+    })
+    .slice(0, 50);
+  $: selectedUser = users.find((u) => u._id === form.user);
+
+  const emailOk = (v) => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+  $: missing = [
+    !form.name.trim() && "Firma adı",
+    !form.country && "Ülke",
+    !emailOk(form.email) && "Geçerli e-posta",
+    uploading && "Evrak yükleniyor",
+  ].filter(Boolean);
+
+  const save = async () => {
+    if (saving || missing.length) return;
+    saving = true;
+    const data = { images, isActive: form.isActive };
+    for (const k of ["no", "name", "surname", "person", "user", "phone", "mobile", "email", "country", "city", "post", "street", "note"]) {
+      const v = String(form[k] ?? "").trim();
+      if (v) data[k] = v;
     }
-    values.map((v) => {
-      console.log(v.key, "vkey");
-      if (
-        customer[v.key].value &&
-        v.key != "images"
-      ) {
-        data[v.key] = customer[v.key]?.value;
-      }
-    });
-    let response = await RestService.addCustomer(data);
-    if (response["status"]) {
+    const response = await RestService.addCustomer(data);
+    saving = false;
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-
       navigate("/panel/customers");
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
 
-<div class="flex flex-wrap mt-4 h-screen relative">
-  <div class="w-full mb-12 px-2 lg:px-4 ">
-    <button
-      class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-      type="button"
-      on:click={() => {
-        navigate("/panel/customers");
-      }}
-    >
-      <i class="fa fa-arrow-left" />
-      {$Translate("Back")}
-    </button>
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-gray-100"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="text-center flex justify-between">
-          <h3 class="font-semibold text-lg text-blueGray-700">Firma ekle</h3>
-          <div class="relative mb-3 px-10">
-            <label
-              class="block  text-blueGray-600 text-xs font-bold mb-2"
-              for="rectangleBanner"
-            >
-              Aktif mi ?
-            </label>
-
-            <Switch bind:value={customer.isActive.value} />
-          </div>
-        </div>
-      </div>
-      <div class="flex-auto px-4 lg:px-10 py-10 pt-0">
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Müşteri No
-              </label>
-              <Input
-                bind:value={customer.no.value}
-                bind:isValid={customer.no.isValid}
-                placeholder={"Müşteri No"}
-                required={true}
-              />
-            </div>
-          </div>
-
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Firma/Kişi İsmi
-              </label>
-              <Input
-                bind:value={customer.name.value}
-                bind:isValid={customer.name.isValid}
-                placeholder={"Firma/Kişi İsmi"}
-                required={true}
-              />
-            </div>
-          </div>
-
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Soyadı (Kişi İse)
-              </label>
-              <Input
-                bind:value={customer.surname.value}
-                bind:isValid={customer.surname.isValid}
-                placeholder={"Soyadı"}
-                required={false}
-              />
-            </div>
-          </div>
-
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Kullanıcı Seçin
-              </label>
-              {#if users}
-              <Select
-              bind:value={customer.user.value}
-              values={users}
-              title={"Kullanıcılar"}
-              valuesKey={"_id"}
-              valuesTitleKey={"fullName"}
-              customClass={"w-full focus:ring-0 ring-0 "}
-            />
-            {/if}
-            </div>
-          </div>
-       
-        </div>
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Yetkili İsmi (Kullanıcı Harici)
-              </label>
-              <Input
-                bind:value={customer.person.value}
-                bind:isValid={customer.person.isValid}
-                placeholder={"Yetkili Kişi"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Mobil Telefon
-              </label>
-              <Input
-                bind:value={customer.mobile.value}
-                bind:isValid={customer.mobile.isValid}
-                placeholder={"Mobil Telefon"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Firma Telefon
-              </label>
-              <Input
-                bind:value={customer.phone.value}
-                bind:isValid={customer.phone.isValid}
-                placeholder={"Firma Telefon"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                E-mail
-              </label>
-              <Input
-                bind:value={customer.email.value}
-                bind:isValid={customer.email.isValid}
-                placeholder={"E-mail"}
-                required={false}
-              />
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-2/12 country-select px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Ülke
-              </label>
-              <CountrySelect
-              bind:value={customer.country.value}
-              bind:isValid={customer.country.isValid}
-              bind:isDirty={customer.country.isDirty}
-              customClass={"text-primary placeholder:text-primary placeholder:opacity-50 "}
-              placeholder="Ülke"
-              required={true}
-            />
-             
-            </div>
-          </div>
-          <div class="w-full lg:w-2/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Şehir
-              </label>
-              <Input
-                bind:value={customer.city.value}
-                bind:isValid={customer.city.isValid}
-                placeholder={"Şehir"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-2/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Posta Kodu
-              </label>
-              <Input
-                bind:value={customer.post.value}
-                bind:isValid={customer.post.isValid}
-                placeholder={"Posta Kodu"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-6/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Adres
-              </label>
-              <Input
-                bind:value={customer.street.value}
-                bind:isValid={customer.street.isValid}
-                placeholder={"Adres"}
-                required={false}
-              />
-            </div>
-          </div>
-        </div>  
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-6/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-              Not
-              </label>
-              <Textarea
-                bind:value={customer.note.value}
-                bind:isValid={customer.note.isValid}
-                placeholder={"Not"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="lg:w-6/12 px-4 ">
-            <div class="">
-              <label
-              class="block  text-blueGray-600 text-xs font-bold"
-              for="grid-name"
-            >
-            Evrak
-            </label>
-              {#each images as Image, index}
-                <div class="border mt-2 p-1 grid grid-flow-col">
-                  <span
-                    class="px-2 flex flex-col justify-center text-blueGray-600 text-xs font-bold"
-                    >{"Resim"}</span
-                  >
-                  <div class="col-span-2">
-                    <ImageArray bind:value={Image.image} />
-                  </div>
-                  <div class="flex justify-end ">               
-                    <button
-                      on:click={() => deleteImage(index)}
-                      class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
-                      type="button"
-                    >
-                      SİL
-                    </button>
-                  </div>
-                </div>
-              {/each}
-            </div>
-            <button
-              on:click={() => (images = [...images, { image: null }])}
-              class=" mt-2 bg-orange-400 disabled:bg-red-300 text-white active:bg-[#6e6e85] font-bold uppercase text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-              type="button"
-            >
-              Evrak Ekle
-            </button>
-          </div>
-        </div>
-        <div class="flex flex-wrap">
-          <div class="w-full lg:w-12/12 px-4 text-right mt-2 ">
-            <button
-              on:click={addCustomer}
-              disabled={!customer.name.isValid || customer.name.value == null|| customer.user.value == null}
-              class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-              type="button"
-            >
-              {$Translate("Save")}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+<FormPage
+  title="Yeni firma"
+  subtitle="Mağazadan kayıt olan bayiler buraya kendiliğinden düşer; bu form elle eklemek içindir."
+  backHref="/panel/customers"
+  {missing}
+  {saving}
+  onSave={save}
+>
+  <div slot="head">
+    <Toggle bind:checked={form.isActive} label="Onaylı" hint="Onaysız firma sipariş veremez" />
   </div>
-</div>
+
+  <Section step="1" title="Firma">
+    <div class="pf-grid">
+      <Field label="Firma / kişi adı" required span="span-6">
+        <input class="pf-input" bind:value={form.name} />
+      </Field>
+      <Field label="Soyadı" span="span-3" hint="Şahıs ise">
+        <input class="pf-input" bind:value={form.surname} />
+      </Field>
+      <Field label="Müşteri no" span="span-3">
+        <input class="pf-input" bind:value={form.no} placeholder="İsteğe bağlı" />
+      </Field>
+      <Field label="Yetkili kişi" span="span-6">
+        <input class="pf-input" bind:value={form.person} />
+      </Field>
+    </div>
+  </Section>
+
+  <Section step="2" title="Mağaza hesabı" hint="Firmanın mağazaya giriş yaptığı kullanıcı. Fiyat grubu kullanıcıdan gelir.">
+    <div class="pf-grid">
+      <Field label="Kullanıcı ara" span="span-4">
+        <input class="pf-input" bind:value={userSearch} placeholder="Ad ya da e-posta" />
+      </Field>
+      <Field label="Bağlı kullanıcı" span="span-8">
+        <select class="pf-input" bind:value={form.user}>
+          <option value="">Bağlama (sonra eklenebilir)</option>
+          {#if selectedUser && !userOptions.includes(selectedUser)}
+            <option value={selectedUser._id}>{selectedUser.fullName} · {selectedUser.email}</option>
+          {/if}
+          {#each userOptions as u}
+            <option value={u._id}>{u.fullName} · {u.email}</option>
+          {/each}
+        </select>
+      </Field>
+    </div>
+    {#if form.isActive && !form.user}
+      <p class="warn">Onaylı firma için bir kullanıcı bağlamazsan kimse bu firma adına giriş yapamaz.</p>
+    {/if}
+  </Section>
+
+  <Section step="3" title="İletişim ve adres">
+    <div class="pf-grid">
+      <Field label="Cep telefonu" span="span-4">
+        <input class="pf-input" type="tel" bind:value={form.mobile} placeholder="+49 ..." />
+      </Field>
+      <Field label="Firma telefonu" span="span-4">
+        <input class="pf-input" type="tel" bind:value={form.phone} />
+      </Field>
+      <Field label="E-posta" span="span-4">
+        <input class="pf-input" class:invalid={!emailOk(form.email)} type="email" bind:value={form.email} />
+      </Field>
+      <Field label="Ülke" required span="span-3" hint="Almanya'daki firmalara %19 KDV eklenir">
+        <select class="pf-input" bind:value={form.country}>
+          {#each COUNTRIES as [code, label]}
+            <option value={code}>{label}</option>
+          {/each}
+        </select>
+      </Field>
+      <Field label="Şehir" span="span-3">
+        <input class="pf-input" bind:value={form.city} />
+      </Field>
+      <Field label="Posta kodu" span="span-2">
+        <input class="pf-input" bind:value={form.post} />
+      </Field>
+      <Field label="Adres" span="span-4">
+        <input class="pf-input" bind:value={form.street} placeholder="Sokak, no" />
+      </Field>
+    </div>
+  </Section>
+
+  <Section step="4" title="Not ve evrak" hint="Vergi belgesi, ticaret sicili gibi görseller">
+    <div class="pf-grid" style="margin-bottom:16px">
+      <Field label="Not" span="span-12">
+        <textarea class="pf-input" bind:value={form.note} placeholder="Yalnız panelde görünür" />
+      </Field>
+    </div>
+    <ImageUploader bind:images bind:busy={uploading} />
+  </Section>
+</FormPage>
+
+<style>
+  .warn {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #9a5b00;
+  }
+</style>

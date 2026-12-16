@@ -1,152 +1,51 @@
 <script>
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
-  import { Translate, TranslateApiMessage } from "$services/language.js";
+  import { Translate, TranslateApiMessage } from "$services/language";
   import { navigate } from "svelte-navigator";
-  import Input from "$components/Form/Input.svelte";
-  import Select from "$components/Form/Select.svelte";
-  import ImageArray from "$components/Form/ImageArray.svelte";
-  import Textarea from "$components/Form/Textarea.svelte";
-  import Switch from "$components/Switch.svelte";
+  import FormPage from "$components/Panel/FormPage.svelte";
+  import Section from "$components/Panel/Section.svelte";
+  import Field from "$components/Panel/Field.svelte";
+  import Toggle from "$components/Panel/Toggle.svelte";
 
-  let values = [
-    { key: "name", customValue: null },
-    { key: "nameDe", customValue: null },
-    { key: "note", customValue: null },
-    { key: "isActive", customValue: null },
-   
-  ];
+  let form = { name: "", nameDe: "", note: "", isActive: true };
+  let saving = false;
 
-  let unit = {};
+  $: missing = [!form.name.trim() && "Birim adı"].filter(Boolean);
 
-  values.map((v) => {
-    if (v.defaultValue) {
-      unit[v.key] = { value: v.defaultValue };
-    } else {
-      unit[v.key] = {};
-    }
-  });
-
-
-  const addUnit = async () => {
-    let data = {};
-    values.map((v) => {
-      if (![undefined, null, ""].includes(unit[v.key].value)) {
-      data[v.key] = unit[v.key]?.value;}
+  const save = async () => {
+    if (saving || missing.length) return;
+    saving = true;
+    const response = await RestService.addUnit({
+      name: form.name.trim(),
+      nameDe: form.nameDe.trim() || undefined,
+      note: form.note.trim() || undefined,
+      isActive: form.isActive,
     });
-    let response = await RestService.addUnit(data);
-    if (response["status"]) {
+    saving = false;
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-
       navigate("/panel/units");
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
 
-<div class="flex flex-wrap mt-4 h-screen relative">
-  <div class="w-full mb-12 px-2 lg:px-4 ">
-    <button
-      class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-      type="button"
-      on:click={() => {
-        navigate("/panel/units");
-      }}
-    >
-      <i class="fa fa-arrow-left" />
-      {$Translate("Back")}
-    </button>
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-gray-100"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="text-center flex justify-between">
-          <h3 class="font-semibold text-lg text-blueGray-700">
-            Birim ekle
-          </h3>
-        </div>
-      </div>
-      <div class="flex-auto px-4 lg:px-10 py-10 pt-0">
+<FormPage title="Yeni birim" subtitle="Her üründe bu birimin kaç adet olduğu ürün sayfasında yazılır." backHref="/panel/units" {missing} {saving} onSave={save}>
+  <div slot="head"><Toggle bind:checked={form.isActive} label="Aktif" hint="Ürünlerde seçilebilir" /></div>
 
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Birim İsmi
-              </label>
-              <Input
-                bind:value={unit.name.value}
-                bind:isValid={unit.name.isValid}
-                placeholder={"Birim İsmi"}
-                required={true}
-              />
-            </div>
-          </div>
-            <div class="w-full lg:w-3/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                  Almanca isim (mağaza ve katalog)
-              </label>
-              <Input
-                bind:value={unit.nameDe.value}
-                bind:isValid={unit.nameDe.isValid}
-                placeholder={"Almanca isim, boşsa Türkçe isim kullanılır"}
-                required={false}
-              />
-            </div>
-          </div>
-          <div class="w-full lg:w-7/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Not
-              </label>
-              <Textarea
-                bind:value={unit.note.value}
-                bind:isValid={unit.note.isValid}
-                placeholder={"Birim Notu"}
-                required={false}
-              />
-            </div>
-          </div>
-      
-          <div class="w-full lg:w-2/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="rectangleBanner"
-              >
-                Aktif mi ?
-              </label>
-
-              <Switch bind:value={unit.isActive.value} />
-            </div>
-          </div>
-  
-        </div>
- 
-        <div class="flex flex-wrap">
-          <div class="w-full lg:w-12/12 px-4 text-right mt-2">
-            <button
-              on:click={addUnit}
-              disabled={!unit.name.isValid || unit.name.value == null}
-              class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-              type="button"
-            >
-              {$Translate("Save")}
-            </button>
-          </div>
-        </div>
-      </div>
+  <Section>
+    <div class="pf-grid">
+      <Field label="Birim adı" required span="span-6">
+        <input class="pf-input" bind:value={form.name} placeholder="Örn. Koli" />
+      </Field>
+      <Field label="Almanca adı" span="span-6" hint="Boşsa Almanca mağazada da Türkçe ad görünür">
+        <input class="pf-input" bind:value={form.nameDe} />
+      </Field>
+      <Field label="Not" span="span-12" hint="">
+        <input class="pf-input" bind:value={form.note} placeholder="İsteğe bağlı" />
+      </Field>
     </div>
-  </div>
-</div>
+  </Section>
+</FormPage>
