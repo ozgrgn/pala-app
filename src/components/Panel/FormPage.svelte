@@ -2,6 +2,9 @@
   // Shared shell for the panel "add" pages: back link, title, sections in the
   // default slot and a sticky footer that says what is still missing.
   import { navigate } from "svelte-navigator";
+  import { bind } from "svelte-simple-modal";
+  import Alert from "$components/Alert.svelte";
+  import { modal } from "$services/store";
 
   export let title = "";
   export let subtitle = "";
@@ -15,8 +18,27 @@
   export let saveAndNewLabel = "";
   export let onSave = () => {};
   export let onSaveAndNew = null;
+  // Edit mode: shows a delete action (after a confirm) and a loading state
+  export let onDelete = null;
+  export let deleteLabel = "Sil";
+  export let deleteConfirm = "Bu kayıt silinecek. Emin misin?";
+  export let loading = false;
+  // Neutral footer text that also keeps Save disabled, e.g. "Değişiklik yok"
+  export let idle = "";
+  export let notFound = false;
 
-  $: blocked = saving || missing.length > 0;
+  const askDelete = () =>
+    modal.set(
+      bind(Alert, {
+        message: deleteConfirm,
+        answer: (yes) => {
+          modal.set(null);
+          if (yes) onDelete();
+        },
+      })
+    );
+
+  $: blocked = saving || missing.length > 0 || !!idle;
 </script>
 
 <div class="fp">
@@ -39,12 +61,28 @@
     </header>
 
     <div class="fp-body">
-      <slot />
+      {#if loading}
+        <div class="fp-loading"><i class="bi bi-arrow-repeat spin" /> Yükleniyor...</div>
+      {:else if notFound}
+        <div class="fp-loading">Kayıt bulunamadı. Silinmiş olabilir.</div>
+      {:else}
+        <slot />
+      {/if}
     </div>
 
     <footer class="fp-foot">
+      {#if onDelete && !loading && !notFound}
+        <button type="button" class="fp-btn danger" disabled={saving} on:click={askDelete}>
+          <i class="bi bi-trash3" />
+          {deleteLabel}
+        </button>
+      {/if}
       <div class="fp-status">
-        {#if missing.length}
+        {#if loading || notFound}
+          <span class="idle" />
+        {:else if idle}
+          <span class="idle">{idle}</span>
+        {:else if missing.length}
           <i class="bi bi-info-circle" />
           <span>Eksik: <b>{missing.join(", ")}</b></span>
         {:else}
@@ -61,7 +99,7 @@
             on:click={() => onSaveAndNew()}>{saveAndNewLabel}</button
           >
         {/if}
-        <button type="submit" class="fp-btn primary" disabled={blocked}>
+        <button type="submit" class="fp-btn primary" disabled={blocked || loading || notFound}>
           {saving ? "Kaydediliyor..." : saveLabel}
         </button>
       </div>
@@ -144,11 +182,15 @@
     z-index: 5;
   }
   .fp-status {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 8px;
     font-size: 13px;
     color: #9a5b00;
+  }
+  .fp-status .idle {
+    color: #9a928c;
   }
   .fp-status .ok {
     color: #1e7a45;
@@ -174,6 +216,34 @@
   }
   .fp-btn.primary:not(:disabled):hover {
     background: #9e0a0a;
+  }
+  .fp-btn.danger {
+    background: #fff;
+    color: #a3141b;
+    border: 1px solid #f0d4d4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fp-btn.danger:not(:disabled):hover {
+    background: #bc0d0d;
+    border-color: #bc0d0d;
+    color: #fff;
+  }
+  .fp-loading {
+    padding: 48px 0;
+    text-align: center;
+    color: #7a726d;
+    font-size: 14px;
+  }
+  .spin {
+    display: inline-block;
+    animation: fpspin 1s linear infinite;
+  }
+  @keyframes fpspin {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .fp-btn.ghost {
     background: #fff;

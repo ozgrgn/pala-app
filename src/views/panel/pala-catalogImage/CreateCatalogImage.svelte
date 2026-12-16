@@ -15,7 +15,25 @@
     { value: "Çıkış", label: "Son", hint: "Kataloğun sonuna" },
   ];
 
+  export let id = null;
+
   let images = [];
+  let loading = !!id;
+  let notFound = false;
+
+  if (id) {
+    RestService.getCatalogImage(id).then((r) => {
+      const x = r?.catalogImage;
+      if (r?.status && x) {
+        images = x.image ? [{ image: x.image, order: 1 }] : [];
+        place = x.place || "Giriş";
+        order = String(x.order ?? "");
+      } else {
+        notFound = true;
+      }
+      loading = false;
+    });
+  }
   let place = "Giriş";
   let order = "1";
   let uploading = false;
@@ -31,11 +49,10 @@
   const save = async () => {
     if (saving || missing.length) return;
     saving = true;
-    const response = await RestService.addCatalogImage({
-      image: images[0].image,
-      place,
-      order: toNumber(order),
-    });
+    const data = { image: images[0].image, place, order: toNumber(order) };
+    const response = id
+      ? await RestService.updateCatalogImage(id, data)
+      : await RestService.addCatalogImage(data);
     saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
@@ -44,15 +61,30 @@
       ToastService.error($TranslateApiMessage(response?.message));
     }
   };
+
+  const remove = async () => {
+    const response = await RestService.deleteCatalogImage(id);
+    if (response?.status) {
+      ToastService.success($Translate("Successfully-deleted"));
+      navigate("/panel/catalogImages");
+    } else {
+      ToastService.error($TranslateApiMessage(response?.message));
+    }
+  };
 </script>
 
 <FormPage
-  title="Yeni katalog sayfası (resim)"
+  title={id ? "Katalog sayfasını düzenle" : "Yeni katalog sayfası (resim)"}
   subtitle="Katalogun başına ya da sonuna tam sayfa eklenen resim. Dikey A4 oranında bir resim seçin."
   backHref="/panel/catalogImages"
   {missing}
   {saving}
+  {loading}
+  {notFound}
+  saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
+  onDelete={id ? remove : null}
+  deleteConfirm="Bu katalog sayfası silinecek. Emin misin?"
 >
   <Section step="1" title="Resim">
     <ImageUploader bind:images max={1} bind:busy={uploading} />

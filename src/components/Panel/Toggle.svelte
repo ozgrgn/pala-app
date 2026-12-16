@@ -60,7 +60,8 @@
     display: flex;
     flex-direction: column;
     line-height: 1.25;
-    white-space: nowrap;
+    min-width: 170px;
+    max-width: 260px;
   }
   b {
     font-size: 13px;

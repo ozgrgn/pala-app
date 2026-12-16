@@ -315,7 +315,6 @@ const addProduct = (data) => {
 };
 
 const updateProduct = (productId, data) => {
-  console.log(productId,data,"rest")
   return Http.put(
     `${ENV.API_URL}/product/${productId}`,
     {
@@ -471,10 +470,7 @@ const signup = (customer, name, surname, email, phone, password) => {
 };
 
 const changePassword = (oldPassword, newPassword) => {
-  return Http.post(`${ENV.API_URL}/user/change-password`, {
-    oldPassword,
-    newPassword,
-  });
+  return Http.post(`${ENV.API_URL}/user/change-password`, { oldPassword, newPassword }, "user");
 };
 const resetPasswordRequestWithEmail = (email) => {
   return Http.post(`${ENV.API_URL}/user/resetPasswordRequestWithEmail`, {
@@ -565,30 +561,31 @@ const deleteSlider = (sliderId) => {
 
 // Admins
 const getPermissions = () => {
-  return Http.get(`${ENV.API_URL}/admin/permissions`);
+  return Http.get(`${ENV.API_URL}/admin/permissions`, {}, "admin");
 };
 
 const getAdmins = (limit, skip, customQuery = {}) => {
-  let data = { customQuery: JSON.stringify(customQuery) };
+  // customQuery is no longer accepted by the API
+  let data = {};
   if (limit) {
     data.limit = limit;
   }
   if (skip) {
     data.skip = skip;
   }
-  return Http.get(`${ENV.API_URL}/admin`, { ...data });
+  return Http.get(`${ENV.API_URL}/admin`, { ...data }, "admin");
 };
 
 const getAdmin = (adminId) => {
-  return Http.get(`${ENV.API_URL}/admin/${adminId}`);
+  return Http.get(`${ENV.API_URL}/admin/${adminId}`, {}, "admin");
 };
 
 const updateAdminStatusById = (adminId, isActive) => {
-  return Http.patch(`${ENV.API_URL}/admin/${adminId}/status/${isActive}`);
+  return Http.patch(`${ENV.API_URL}/admin/${adminId}/status/${isActive}`, {}, "admin");
 };
 
 const deleteAdmin = (adminId) => {
-  return Http.delete(`${ENV.API_URL}/admin/${adminId}`);
+  return Http.delete(`${ENV.API_URL}/admin/${adminId}`, {}, "admin");
 };
 
 const getPermissionGroups = () => {
@@ -596,24 +593,18 @@ const getPermissionGroups = () => {
 };
 
 const addAdmin = (data) => {
-  return Http.post(`${ENV.API_URL}/admin`, data);
+  return Http.post(`${ENV.API_URL}/admin`, data, "admin");
 };
 const updateAdmin = (adminId, data) => {
-  return Http.put(`${ENV.API_URL}/admin/${adminId}`, {
-    admin: data,
-  });
+  return Http.put(`${ENV.API_URL}/admin/${adminId}`, { admin: data }, "admin");
 };
 
 const setAdminPermissionGroup = (adminId, permissionGroup) => {
-  return Http.patch(`${ENV.API_URL}/admin/${adminId}/permissionGroup`, {
-    permissionGroup,
-  });
+  return Http.patch(`${ENV.API_URL}/admin/${adminId}/permissionGroup`, { permissionGroup }, "admin");
 };
 
 const renewPassword = (adminId, newPassword) => {
-  return Http.patch(`${ENV.API_URL}/admin/${adminId}/renewPassword`, {
-    newPassword,
-  });
+  return Http.patch(`${ENV.API_URL}/admin/${adminId}/renewPassword`, { newPassword }, "admin");
 };
 
 const verifyToken = () => {

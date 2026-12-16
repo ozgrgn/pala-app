@@ -1,491 +1,301 @@
 <script>
-  import Alert from "$components/Alert.svelte";
-  import Date from "$components/Form/Date.svelte";
-  import Input from "$components/Form/Input.svelte";
-  import NumberInput from "$components/Form/NumberInput.svelte";
-  import Select from "$components/Form/Select.svelte";
-  import Switch from "$components/Switch.svelte";
-  import { Translate, TranslateApiMessage } from "$services/language";
+  // Order detail: lines are read-only (the server rebuilds them from prices);
+  // the office changes the status and the note, prints or deletes the order.
   import RestService from "$services/rest.js";
-  import { modal,panelDrawer } from "$services/store";
   import ToastService from "$services/toast";
+  import { Translate, TranslateApiMessage } from "$services/language";
   import { navigate, useParams } from "svelte-navigator";
-  import { bind } from "svelte-simple-modal";
   import moment from "moment";
+  import FormPage from "$components/Panel/FormPage.svelte";
+  import Section from "$components/Panel/Section.svelte";
+  import Field from "$components/Panel/Field.svelte";
 
-  let color = "light";
-  const deleteTransactionApprove = (transactionId) => {
-    modal.set(
-      bind(Alert, {
-        message: "Bu işlemi onaylıyor musunuz ?",
-        answer: (message) => {
-          if (message) {
-            deleteTransaction(transactionId);
-          }
-          modal.set(null);
-        },
-      })
-    );
-  };
+  const PHASES = [
+    { step: "order", name: "Sipariş", tone: "blue" },
+    { step: "prepared", name: "Hazırlanıyor", tone: "amber" },
+    { step: "cargo", name: "Yola çıktı", tone: "violet" },
+    { step: "delivered", name: "Teslim edildi", tone: "green" },
+    { step: "cancel", name: "İptal", tone: "red" },
+  ];
 
   const params = useParams();
+  const id = $params.transactionId;
 
-  let deleteImage = (index) => {
-    transaction.images.splice(index, 1);
-    transaction.images = transaction.images;
-  };
-  let transaction;
+  let tx = null;
+  let phase = "order";
+  let note = "";
+  let loading = true;
+  let notFound = false;
+  let saving = false;
 
-  let units;
-  let processing = false;
-  let salesItem = {};
-  let salesItems = {};
-  let products;
+  RestService.getTransaction(id).then((r) => {
+    if (r?.status && r.transaction) {
+      tx = r.transaction;
+      phase = tx.phase || "order";
+      note = tx.note || "";
+    } else {
+      notFound = true;
+    }
+    loading = false;
+  });
 
-  let selectedProduct;
-  let total = 0;
-  let images = [];
-  let memberships;
-  let customers;
-  let customer;
+  const money = (n) => (Number(n) || 0).toFixed(2).replace(".", ",") + " €";
+  $: c = tx?.customerData || tx?.customer || {};
+  $: lines = tx?.salesItems || [];
+  $: net = Number(tx?.total) || 0;
+  $: kdv = Number(tx?.kdv) || 0;
+  $: current = PHASES.find((p) => p.step === (tx?.phase || "order"));
+  $: changed = tx && (phase !== (tx.phase || "order") || note !== (tx.note || ""));
 
-  let phases = [
-    { name: "SİPARİŞ", step: "order" },
-    { name: "HAZIRLANIYOR", step: "prepared" },
-    { name: "YOLA ÇIKTI", step: "cargo" },
-    { name: "TESLİM EDİLDİ", step: "delivered" },
-    { name: "İPTAL", step: "cancel" },
-  ];
-
-  let values = [
-    { key: "no", customValue: null },
-    { key: "customer", customValue: null },
-    { key: "date", customValue: null },
-    { key: "membership", customValue: null },
-    { key: "products", customValue: null },
-    { key: "phase", customValue: null },
-    { key: "note", customValue: null },
-    { key: "oldPhase", customValue: null },
-  ];
-
-  const updateTransaction = async () => {
-    let editedTransaction = {};
-    editedTransaction.prices = transaction.prices;
-    editedTransaction.units = transaction.units;
-    editedTransaction.oldPhase = transaction.oldPhase.value;
-
-    values.map((v) => {
-      if (
-        v.key != "oldPhase" &&
-        v.key != "prices" &&
-        v.key != "units" &&
-        v.key != "images"
-      ) {
-        editedTransaction[v.key] = transaction[v.key].value;
-      }
+  const save = async () => {
+    if (saving || !changed) return;
+    saving = true;
+    const response = await RestService.updateTransaction(id, {
+      phase,
+      oldPhase: tx.phase,
+      note,
     });
-
-    let response = await RestService.updateTransaction(
-      transaction._id,
-      editedTransaction
-    );
+    saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-      navigate("/panel/transactions");
+      tx = { ...tx, phase, note };
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
-  const getTransaction = async () => {
-    processing = true;
-    let response = await RestService.getTransaction($params.transactionId);
-
-    if (response?.status && response.transaction) {
-      values.map((v) => {
-        if (v.customValue) {
-          response["transaction"][v.key] = {
-            value: response["transaction"][v.key][v.customValue],
-          };
-        } else if (v.key != "prices" && v.key != "units" && v.key != "images") {
-          response["transaction"][v.key] = {
-            value: response["transaction"][v.key],
-          };
-        }
-      });
-
-      salesItems = [...response["transaction"]["salesItems"]];
-
-      transaction = {
-        ...response["transaction"],
-      };
-      if (transaction.oldPhase && transaction.phase) {
-        transaction.oldPhase.value = transaction.phase.value;
-      }
-      getMemberships();
-    } else {
-      processing = false;
-      ToastService.error($TranslateApiMessage(response?.message) || "Sipariş bulunamadı.");
-    }
-  };
-
-  getTransaction();
-
-  const getMemberships = async () => {
-    let response = await RestService.getMemberships(undefined, undefined);
-    memberships = response?.["memberships"] || [];
-    processing = false;
-  };
-
-  const deleteTransaction = async (transactionId) => {
-    let response = await RestService.deleteTransaction(transactionId);
+  const remove = async () => {
+    const response = await RestService.deleteTransaction(id);
     if (response?.status) {
-      ToastService.success("İşlem başarılı");
+      ToastService.success($Translate("Successfully-deleted"));
       navigate("/panel/transactions");
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
   };
-  const print = async () => {
-  panelDrawer.set(false)
-  setTimeout(() => {
-    window.print() },
-     100);}
-
-
-  // const findUnit = async () => {
-  //   let product = products.find((x) => x._id == salesItem.product);
-  //   let unit = product.units.find((x) => x._id == salesItem.unit);
-  //   salesItem.unitNumber = unit.number;
-  //   salesItem.unitName = unit.name;
-  //   console.log(unit, "unit");
-  // };
-
-  // const findPrice = async () => {
-  //   let product = products.find((x) => x._id == salesItem.product);
-  //   let price = product.prices.find((x) => x._id == customer.user.membership);
-  //   console.log(price);
-  //   salesItem.productName = product.name;
-  //   salesItem.cat = product.cat;
-  //   salesItem.unitPrice = price.price;
-  //   console.log(price, "price");
-  // };
-
-  const getProducts = async () => {
-    let response = await RestService.getProducts(undefined, undefined);
-    products = response["products"];
-    console.log(products, "products");
-  };
-  getProducts();
-
-  const getCustomers = async () => {
-    let response = await RestService.getCustomers(undefined, undefined, true);
-    customers = response["customers"];
-    console.log(customers, "customers");
-  };
-  getCustomers();
-
-  // const selectCustomer = async () => {
-  //   customer = customers.find((x) => x._id == transaction.customer.value);
-  //   console.log(customer, "customer");
-  // };
-
-  // const deleteSalesItem = async (index) => {
-  //   console.log(index, salesItems);
-  //   total = total - salesItems[index].total;
-  //   salesItems.splice(index, 1);
-  //   salesItems = salesItems;
-
-  //   console.log(salesItems);
-  // };
-
-  // const addSalesItem = async (index) => {
-  //   salesItem.total =
-  //     salesItem.unitPrice *
-  //     (salesItem.unitNumber ? salesItem.unitNumber : 1) *
-  //     salesItem.number;
-  //   salesItems = [...salesItems, salesItem];
-  //   total = total + salesItem.total;
-
-  //   salesItem = {
-  //     product: null,
-  //     number: 0,
-  //     unit: null,
-  //     unitPrice: 0,
-  //     total: 0,
-  //   };
-
-  //   console.log(total, "total");
-  // };
-
-  const getUnits = async () => {
-    let response = await RestService.getUnits(undefined, undefined);
-    units = response["units"];
-    console.log(units, "units");
-  };
-  getUnits();
 </script>
 
-<div class="flex flex-wrap h-full relative">
-  <div class="w-full mb-12 px-2  text-sm ">
-    <div class="flex justify-between not-printable">
-      <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-        type="button"
-        on:click={() => {
-          navigate("/panel/transactions");
-        }}
-      >
-        <i class="fa fa-arrow-left" />
-        {$Translate("Back")}
-      </button>
+<FormPage
+  title={tx ? `Sipariş #${tx.no ?? "-"}` : "Sipariş"}
+  subtitle={tx ? moment(tx.date).format("DD.MM.YYYY") + (c.name ? " · " + c.name : "") : ""}
+  backHref="/panel/transactions"
+  idle={changed ? "" : "Değişiklik yok"}
+  {saving}
+  {loading}
+  {notFound}
+  saveLabel="Durumu kaydet"
+  onSave={save}
+  onDelete={remove}
+  deleteLabel="Siparişi sil"
+  deleteConfirm="Sipariş kalıcı olarak silinecek. Vazgeçilen siparişler için durumu 'İptal' yapmak daha güvenli. Emin misin?"
+>
+  <div slot="head" class="head">
+    {#if current}<span class="pill {current.tone}">{current.name}</span>{/if}
+    <button type="button" class="print" on:click={() => window.print()}><i class="bi bi-printer" /> Yazdır</button>
+  </div>
 
-      <button
-        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-        type="button"
-        on:click={() => deleteTransactionApprove($params.transactionId)}
-      >
-        <i class="fa fa-trash" />
-        Sil
-      </button>
-    </div>
-
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-gray-100"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="text-center flex justify-between">
-          <h3 class="font-semibold text-lg text-blueGray-700">Satış Detayı</h3>
+  {#if tx}
+    <div class="sheet">
+      <div class="print-only print-head">
+        <img src="/assets/img/logos/logo-light.png" alt="Pala Export" />
+        <div>
+          <b>Sipariş #{tx.no ?? "-"}</b><br />
+          {moment(tx.date).format("DD.MM.YYYY")} · {current?.name || ""}
         </div>
       </div>
-      <div class="flex-auto px-4 lg:px-10 py-10 pt-0">
-        {#if transaction}
-          <div class="flex flex-wrap my-4">
-            <div class=" lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  İşlem Tarihi
-                </label>
 
-                {moment(transaction.date.value).format("DD/MM/YYYY")}
-              </div>
-            </div>
-            <div class=" lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Firma
-                </label>
-                {transaction?.customer?.value?.name
-                  ? transaction?.customer?.value?.name
-                  : "(Silinmiş)"}
-              </div>
-            </div>
-            <div class="lg:w-3/12 px-4">
-              <div class="relative  w-full mb-3">
-                <label
-                  class="block text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  İşlem No
-                </label>
-                <div class="pl-5">
-                  {transaction.no.value}
-                </div>
-              </div>
-            </div>
-
-            <div class="lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Durum
-                </label>
-                {#if phases}
-                  <Select
-                    bind:value={transaction.phase.value}
-                    bind:isValid={transaction.phase.isValid}
-                    values={phases}
-                    title={"Aşama Seçin"}
-                    valuesKey={"step"}
-                    valuesTitleKey={"name"}
-                    customClass={"w-full"}
-                  />
-                {/if}
-              </div>
-            </div>
+      <Section step="1" title="Firma">
+        <div class="cust">
+          <div>
+            <b>{c.name || "-"}{c.surname ? " " + c.surname : ""}</b>
+            {#if c.person}<span>Yetkili: {c.person}</span>{/if}
+            {#if c.street || c.post || c.city}
+              <span>{[c.street, [c.post, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</span>
+            {/if}
+            {#if c.country}<span>{c.country.toUpperCase()}</span>{/if}
           </div>
-          <table
-            class="items-center shadow w-full bg-white/50 border-collapse h-full"
-          >
-            <thead>
-              <tr class="bg-gray-100">
-                <th
-                class="align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                'light'
-                  ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                  : 'bg-red-700 text-red-200 border-red-600'}"
-              >
-                ÜRÜN NO
-              </th>
-                <th
-                  class="align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  ÜRÜN
-                </th>
-                <th
-                  class="align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  ADET
-                </th>
+          <div>
+            {#if c.mobile}<span><i class="bi bi-phone" /> {c.mobile}</span>{/if}
+            {#if c.phone}<span><i class="bi bi-telephone" /> {c.phone}</span>{/if}
+            {#if c.email}<span><i class="bi bi-envelope" /> {c.email}</span>{/if}
+            {#if tx.membership?.name}<span>Fiyat grubu: <b>{tx.membership.name}</b></span>{/if}
+          </div>
+        </div>
+      </Section>
 
-                <th
-                  class="align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  BİRİM FİYATI
-                </th>
-                <th
-                  class="align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  TOTAL FİYATI
-                </th>
+      <Section step="2" title="Ürünler" hint="{lines.length} satır">
+        <table class="lines">
+          <thead>
+            <tr>
+              <th>Ürün</th><th>Birim</th><th class="r">Miktar</th><th class="r">Adet</th>
+              <th class="r">Birim fiyat</th><th class="r">Tutar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each lines as l}
+              <tr>
+                <td><b>{l.productNo || ""}</b> {l.productName || ""}</td>
+                <td>{l.unitName || "-"}{l.unitNumber ? ` (${l.unitNumber})` : ""}</td>
+                <td class="r">{l.quantity ?? "-"}</td>
+                <td class="r">{l.totalNumber ?? "-"}</td>
+                <td class="r">{money(l.price)}</td>
+                <td class="r">{money(l.total)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {#if products && units}
-                <!-- <tr class="h-20">
-                  <td class="px-4">
-                    <Select
-                      bind:value={salesItem.product}
-                      values={products}
-                      title={"Ürün Seçin"}
-                      valuesKey={"_id"}
-                      valuesTitleKey={"name"}
-                      customClass={"w-full"}
-                      change={() => findPrice()}
-                      disabled={!customer}
-                    />
-                  </td>
-                  <td class="px-4 lg:w-24">
-                    <NumberInput
-                      bind:value={salesItem.number}
-                      required={false}
-                    />
-                  </td>
-                  <td class="px-4 lg:w-32 ">
-                    <Select
-                      bind:value={salesItem.unit}
-                      values={units}
-                      title={"Birim"}
-                      valuesKey={"_id"}
-                      valuesTitleKey={"name"}
-                      customClass={"w-full"}
-                      change={() => findUnit()}
-                      disabled={!salesItem.product}
-                    />
-                  </td>
-                  <td class="px-4 lg:w-48">
-                    <NumberInput
-                      bind:value={salesItem.unitPrice}
-                      required={false}
-                    />
-                  </td>
-                  <td class="text-center">
-                    {salesItem.unitPrice && salesItem.number
-                      ? salesItem.unitPrice *
-                        (salesItem.unitNumber ? salesItem.unitNumber : 1) *
-                        salesItem.number
-                      : "-"}
-                  </td>
-                  <td class="text-center">
-                    <button
-                      on:click={() => addSalesItem()}
-                      class="bg-green-600 disabled:bg-green-400 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-                      type="button"
-                      disabled={!salesItem.unitPrice &&
-                        !salesItem.unitNumber &&
-                        !salesItem.number}
-                    >
-                      <i class="bi bi-bag-check-fill text-xl" />
-                    </button>
-                  </td>
-                </tr> -->
-
-                {#each salesItems as item, index}
-                  <tr class="h-6 border-b">
-                    <td class="text-center">
-                      {salesItems[index].productNo?salesItems[index].productNo:"-"}
-                    </td>
-                    <td class="text-left">
-                      {salesItems[index].productName}
-                    </td>
-                    <td class="text-center">
-                      {salesItems[index].totalNumber}
-                    </td>
-                    <!-- <td class="text-center">
-                      {salesItems[index].unit}
-                    </td> -->
-                    <td class="text-center">
-                      {(Number(salesItems[index].price)).toFixed(2)}
-
-                    </td>
-                    <td class="text-center">
-                      {(Number(salesItems[index].total)).toFixed(2)} €
-                    </td>
-                    <td class="text-center">
-                      <!-- <button
-                        on:click={() => deleteSalesItem(index)}
-                        class="pbtn-danger bg-red-600 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-                        type="button"
-                      >
-                        <i class="bi bi-bag-dash-fill text-xl" />
-                      </button> -->
-                    </td>
-                  </tr>
-                {/each}
-              {/if}
-            </tbody>
-          </table>
-
-          <div class="flex flex-wrap not-printable">
-            <div class="w-full lg:w-12/12 px-4 text-right mt-5">
-              <button
-                on:click={() => updateTransaction()}
-                class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-                type="button"
-              >
-                {$Translate("Update")}
-              </button>
-              <button
-              on:click={() => print()}
-              class="bg-blue-500 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-              type="button"
-            >
-              Print
-            </button>
-            </div>
-          </div>
-        {/if}
-      </div>
+            {/each}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="5" class="r">Net</td><td class="r">{money(net)}</td></tr>
+            <tr><td colspan="5" class="r">KDV</td><td class="r">{money(kdv)}</td></tr>
+            <tr class="sum"><td colspan="5" class="r">Toplam</td><td class="r">{money(net + kdv)}</td></tr>
+          </tfoot>
+        </table>
+        {#if tx.note}<p class="print-only">Not: {tx.note}</p>{/if}
+      </Section>
     </div>
-  </div>
-</div>
+
+    <div class="no-print">
+      <Section step="3" title="Durum ve not" hint="Müşteri durumu mağazadaki Siparişlerim sayfasında görür.">
+        <div class="phases">
+          {#each PHASES as p}
+            <label class="ph {p.tone}" class:on={phase === p.step}>
+              <input type="radio" bind:group={phase} value={p.step} />
+              {p.name}
+            </label>
+          {/each}
+        </div>
+        <div class="pf-grid" style="margin-top:16px">
+          <Field label="Not" span="span-12" hint="Yalnız panelde görünür">
+            <textarea class="pf-input" bind:value={note} />
+          </Field>
+        </div>
+      </Section>
+    </div>
+  {/if}
+</FormPage>
+
+<style>
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pill,
+  .ph {
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+  .blue { background: #e8f0fb; color: #1d4f91; }
+  .amber { background: #fff4e5; color: #9a5b00; }
+  .violet { background: #f1ecfb; color: #5b3a9a; }
+  .green { background: #e7f5ec; color: #1e7a45; }
+  .red { background: #fbeaea; color: #a3141b; }
+  .print {
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1c1a19;
+    background: #fff;
+  }
+  .print:hover {
+    border-color: #1c1a19;
+  }
+  .cust {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    font-size: 13.5px;
+    color: #3a3533;
+  }
+  .cust div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lines {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .lines th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7a726d;
+    padding: 8px;
+    border-bottom: 1px solid #ece8e2;
+  }
+  .lines td {
+    padding: 8px;
+    border-bottom: 1px solid #f3f0ec;
+  }
+  .r {
+    text-align: right !important;
+  }
+  tfoot td {
+    border: 0 !important;
+  }
+  tfoot .sum td {
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .phases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ph {
+    cursor: pointer;
+    padding: 8px 16px;
+    border: 2px solid transparent;
+    opacity: 0.6;
+  }
+  .ph.on {
+    opacity: 1;
+    border-color: currentColor;
+  }
+  .ph input {
+    position: absolute;
+    opacity: 0;
+  }
+  .print-only {
+    display: none;
+  }
+  .print-head {
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8mm;
+    font-size: 12pt;
+  }
+  .print-head img {
+    height: 14mm;
+  }
+
+  /* Print only the order sheet, not the panel around it */
+  @media print {
+    :global(body *) {
+      visibility: hidden;
+    }
+    .sheet,
+    .sheet :global(*) {
+      visibility: visible;
+    }
+    .sheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 10mm;
+    }
+    .print-only {
+      display: block;
+    }
+    .print-head {
+      display: flex;
+    }
+  }
+</style>

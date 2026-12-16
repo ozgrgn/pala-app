@@ -9,6 +9,9 @@
   import Toggle from "$components/Panel/Toggle.svelte";
   import ImageUploader from "$components/Panel/ImageUploader.svelte";
 
+  // Add and edit share this form: with an id it loads and updates the product
+  export let id = null;
+
   // The "Adet" unit is always 1 piece, so it is not asked
   const PIECE_UNIT_ID = "63bb0c70f638ea468ffd4942";
 
@@ -34,13 +37,29 @@
   let prices = []; // [{ _id, name, price }]
   let units = []; // unit docs + number
   let quickPrice = "";
+  let loading = !!id;
+  let notFound = false;
+  let loaded = null; // product as stored, for edit mode
+
+  // Return to the product list with the filters it was opened with
+  const listUrl = (() => {
+    const q = new URLSearchParams(window.location.search);
+    const keep = new URLSearchParams();
+    for (const k of ["limit", "skip", "isActive", "catalogActive", "cat"]) {
+      const v = q.get(k);
+      if (v && v !== "undefined" && v !== "null") keep.set(k, v);
+    }
+    const qs = keep.toString();
+    return "/panel/products" + (qs ? "?" + qs : "");
+  })();
 
   const load = async () => {
-    const [c, b, m, u] = await Promise.all([
+    const [c, b, m, u, pr] = await Promise.all([
       RestService.getCats(undefined, undefined),
       RestService.getBrands(undefined, undefined),
       RestService.getMemberships(undefined, undefined),
       RestService.getUnits(undefined, undefined),
+      id ? RestService.getProduct(id) : Promise.resolve(null),
     ]);
     cats = c?.cats || [];
     brands = b?.brands || [];
@@ -48,6 +67,41 @@
     units = (u?.units || []).map((x) => ({ ...x, number: x._id == PIECE_UNIT_ID ? 1 : "" }));
     if (!c?.status || !m?.status || !u?.status) {
       ToastService.error("Bazı listeler yüklenemedi; sayfayı yenileyin.");
+    }
+    if (id) {
+      const x = pr?.product;
+      if (!pr?.status || !x) {
+        notFound = true;
+      } else {
+        loaded = x;
+        form = {
+          no: x.no || "",
+          name: x.name || "",
+          cat: (x.cat && x.cat._id) || x.cat || "",
+          brand: (x.brand && x.brand._id) || x.brand || "",
+          order: x.order ? String(x.order) : "",
+          isActive: x.isActive === true,
+          catalogActive: x.catalogActive !== false,
+          catalogName: x.catalogName || "",
+          catalogDesc1: x.catalogDesc1 || "",
+          catalogDesc2: x.catalogDesc2 || "",
+        };
+        // One price row per current group; prices of deleted groups are dropped
+        prices = prices.map((g) => {
+          const old = (x.prices || []).find((p) => p._id == g._id);
+          return { ...g, price: old?.price ?? "" };
+        });
+        units = units.map((unit) => {
+          const old = (x.units || []).find((p) => p._id == unit._id);
+          const n = unit._id == PIECE_UNIT_ID ? 1 : old?.number ?? "";
+          return { ...unit, number: n };
+        });
+        images = (x.images || [])
+          .filter((i) => i?.image)
+          .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+          .map((i, k) => ({ ...i, order: k + 1 }));
+      }
+      loading = false;
     }
   };
   load();
@@ -110,7 +164,7 @@
       units: units.map((x) => ({ ...x, number: toNumber(x.number) })),
       images,
     };
-    const response = await RestService.addProduct(data);
+    const response = id ? await RestService.updateProduct(id, data) : await RestService.addProduct(data);
     saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
@@ -122,8 +176,18 @@
         units = units.map((x) => ({ ...x, number: x._id == PIECE_UNIT_ID ? 1 : "" }));
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
-        navigate("/panel/products");
+        navigate(listUrl);
       }
+    } else {
+      ToastService.error($TranslateApiMessage(response?.message));
+    }
+  };
+
+  const remove = async () => {
+    const response = await RestService.deleteProduct(id);
+    if (response?.status) {
+      ToastService.success($Translate("Successfully-deleted"));
+      navigate(listUrl);
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -131,14 +195,21 @@
 </script>
 
 <FormPage
-  title="Yeni ürün"
-  subtitle="Zorunlu alanlar * ile işaretli. Fiyatlar ve birimler sonradan da düzenlenebilir."
-  backHref="/panel/products"
+  title={id ? (form.no ? `${form.no} · ${form.name}` : "Ürünü düzenle") : "Yeni ürün"}
+  subtitle={id
+    ? "Değişiklikler kaydedince mağazaya ve kataloğa hemen yansır."
+    : "Zorunlu alanlar * ile işaretli. Fiyatlar ve birimler sonradan da düzenlenebilir."}
+  backHref={listUrl}
   {missing}
   {saving}
+  {loading}
+  {notFound}
+  saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={() => save(false)}
-  saveAndNewLabel="Kaydet ve yeni ekle"
-  onSaveAndNew={() => save(true)}
+  saveAndNewLabel={id ? "" : "Kaydet ve yeni ekle"}
+  onSaveAndNew={id ? null : () => save(true)}
+  onDelete={id ? remove : null}
+  deleteConfirm="Ürün silinecek; geçmiş siparişlerde adı kalır ama mağazadan ve katalogdan kalkar. Emin misin? (Satıştan kaldırmak için 'Mağazada görünsün'ü kapatman yeterli.)"
 >
   <div slot="head" class="head-toggles">
     <Toggle bind:checked={form.isActive} label="Mağazada görünsün" hint="Kapalıysa yalnız panelde durur" />

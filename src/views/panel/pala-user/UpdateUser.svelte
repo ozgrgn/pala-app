@@ -1,75 +1,79 @@
 <script>
-  import Alert from "$components/Alert.svelte";
-  import ImageArray from "$components/Form/ImageArray.svelte";
-  import Input from "$components/Form/Input.svelte";
-  import PasswordInput from "$components/Form/PasswordInput.svelte";
-  import PhoneInput from "$components/Form/PhoneInput.svelte";
-  import Select from "$components/Form/Select.svelte";
-  import Textarea from "$components/Form/Textarea.svelte";
-  import TextEditor from "$components/Form/TextEditor.svelte";
-  import Switch from "$components/Switch.svelte";
-  import { Translate, TranslateApiMessage } from "$services/language";
+  // Store user (the login of a dealer): contact data, price group and access
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
+  import { Translate, TranslateApiMessage } from "$services/language";
   import { navigate, useParams } from "svelte-navigator";
-  import { bind } from "svelte-simple-modal";
-  import { modal } from "$services/store";
-  const deleteUserApprove = (userId) => {
-    modal.set(
-      bind(Alert, {
-        message: "Bu işlemi onaylıyor musunuz ?",
-        answer: (message) => {
-          if (message) {
-            deleteUser(userId);
-          }
-          modal.set(null);
-        },
-      })
-    );
-  };
-  let customers;
-  const getCustomers = async () => {
-    let response = await RestService.getCustomers(
-    );
-    customers = response["customers"];
-    console.log(customers, "customers");
-  };
-  getCustomers();
+  import FormPage from "$components/Panel/FormPage.svelte";
+  import Section from "$components/Panel/Section.svelte";
+  import Field from "$components/Panel/Field.svelte";
+  import Toggle from "$components/Panel/Toggle.svelte";
+
   const params = useParams();
-  let memberships;
-  const getMemberships = async () => {
-    let response = await RestService.getMemberships(undefined, undefined);
-    memberships = response?.["memberships"] || [];
-  };
-  getMemberships();
-  let user;
-  let langs = [];
+  const id = $params.userId;
 
-  let values = [
-    { key: "fullName", customValue: null },
-    { key: "email", customValue: null },
-    { key: "isActive", customValue: null },
-    { key: "password", customValue: null },
-    { key: "phone", customValue: null },
-    { key: "membership", customValue: null },
-  ];
+  let form = { fullName: "", email: "", phone: "", membership: "", isActive: false, password: "" };
+  let groups = [];
+  let companies = [];
+  let loading = true;
+  let notFound = false;
+  let saving = false;
+  let showPassword = false;
 
-  const updateUser = async () => {
-    let editedUser = {};
-    const phoneDigits = (user.phone?.value || "").replace(/\s/g, "");
-    if (phoneDigits && phoneDigits.length < 10) {
-      ToastService.error("Telefon numaranızı kontrol ediniz.");
-      return;
+  Promise.all([
+    RestService.getUser(id),
+    RestService.getMemberships(undefined, undefined),
+    RestService.getCustomers(1000, 0),
+  ]).then(([u, m, c]) => {
+    groups = m?.memberships || [];
+    const x = u?.user;
+    if (u?.status && x) {
+      form = {
+        fullName: x.fullName || "",
+        email: x.email || "",
+        phone: x.phone || "",
+        membership: (x.membership && x.membership._id) || x.membership || "",
+        isActive: x.isActive === true,
+        password: "",
+      };
+      companies = (c?.customers || []).filter((k) => ((k.user && k.user._id) || k.user) === id);
+    } else {
+      notFound = true;
     }
+    loading = false;
+  });
 
-    values.map((v) => {
-      editedUser[v.key] = user[v.key]?.value;
-    });
-    // Empty means "unchanged" / "no group"; never send "" to the API
-    if (!editedUser.password) delete editedUser.password;
-    if (!editedUser.membership) editedUser.membership = null;
+  const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
-    let response = await RestService.updateUser(user._id, editedUser);
+  // Without a price group the user can't see prices, so access needs one
+  $: if (!form.membership && form.isActive) form.isActive = false;
+
+  $: missing = [
+    !form.fullName.trim() && "Ad soyad",
+    !emailOk(form.email) && "Geçerli e-posta",
+    form.password && form.password.length < 8 && "Şifre (en az 8 karakter)",
+  ].filter(Boolean);
+
+  const generate = () => {
+    const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = crypto.getRandomValues(new Uint32Array(10));
+    form.password = [...bytes].map((b) => chars[b % chars.length]).join("");
+    showPassword = true;
+  };
+
+  const save = async () => {
+    if (saving || missing.length) return;
+    saving = true;
+    const data = {
+      fullName: form.fullName.trim(),
+      email: form.email.trim().toLowerCase(),
+      phone: form.phone.trim(),
+      membership: form.membership || null,
+      isActive: form.isActive,
+    };
+    if (form.password) data.password = form.password;
+    const response = await RestService.updateUser(id, data);
+    saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
       navigate("/panel/users");
@@ -78,50 +82,10 @@
     }
   };
 
-  const getUser = async () => {
-    let response = await RestService.getUser($params.userId);
+  const remove = async () => {
+    const response = await RestService.deleteUser(id);
     if (response?.status) {
-      values.map((v) => {
-        if (v.customValue) {
-          response["user"][v.key] = {
-            value: response["user"][v.key][v.customValue],
-          };
-        } else {
-          response["user"][v.key] = { value: response["user"][v.key] };
-        }
-      });
-      user = {
-        ...response["user"],
-      };
-
-      if (!user.membership.value) {
-        user.isActive.value = false;
-      }
-    } else {
-      ToastService.error($TranslateApiMessage(response?.message));
-    }
-  };
-
-  getUser();
-  let customer;
-  const getCustomersCountry = (user) => {
-    console.log(user);
-    if (customers) {
-    let a
-    customers.map((customer,index)=>{
-      if(customer && customer.user && customer.user._id==user) {
-        console.log(customer.user._id)
-        a= customer.country
-      }
-   
-    })
-    return a
-    }
-  };
-  const deleteUser = async (userId) => {
-    let response = await RestService.deleteUser(userId);
-    if (response?.status) {
-      ToastService.success("İşlem başarılı");
+      ToastService.success($Translate("Successfully-deleted"));
       navigate("/panel/users");
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
@@ -129,173 +93,143 @@
   };
 </script>
 
-<div class="flex flex-wrap mt-4 h-screen relative">
-  <div class="w-full mb-12 px-2 lg:px-4 ">
-    <div class="flex justify-between">
-      <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-        type="button"
-        on:click={() => {
-          navigate("/panel/users");
-        }}
-      >
-        <i class="fa fa-arrow-left" />
-        {$Translate("Back")}
-      </button>
-
-      <button
-        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
-        type="button"
-        on:click={() => deleteUserApprove($params.userId)}
-      >
-        <i class="fa fa-trash" />
-        Sil
-      </button>
-    </div>
-
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-gray-100"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="text-center flex justify-between">
-          <h3 class="font-semibold text-lg text-blueGray-700">
-            Kullanıcı güncelle
-          </h3>
-          <div class="flex flex-end">
-            <div class="relative w-full mb-3 mr-4">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Ülke
-              </label>
-              <div class="uppercase pt-2 text-sm">
-                {#if customers && user}
-                  {getCustomersCountry(user._id)?getCustomersCountry(user._id):"-"
-                 }
-                {/if}
-              </div>
-            </div>
-            <div class="relative w-full mb-3">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Üyelik
-              </label>
-              {#if memberships && user}
-                <Select
-                  bind:value={user.membership.value}
-                  bind:isValid={user.membership.isValid}
-                  values={memberships}
-                  title={"Üyelik Seçin"}
-                  valuesKey={"_id"}
-                  valuesTitleKey={"name"}
-                  customClass={"w-full"}
-                />
-              {/if}
-            </div>
-
-            <div class="relative mb-3 px-10">
-              <label
-                class="block  text-blueGray-600 text-xs font-bold mb-2"
-                for="rectangleBanner"
-              >
-                Aktif mi ?
-              </label>
-              {#if user}
-                <Switch
-                  bind:value={user.isActive.value}
-                  disabled={!user.membership.value}
-                />
-              {/if}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="flex-auto px-4 lg:px-10 py-10 pt-0">
-        {#if user}
-          <div class="flex flex-wrap my-4">
-            <div class="w-full lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Kullanıcı İsmi
-                </label>
-                <Input
-                  bind:value={user.fullName.value}
-                  bind:isValid={user.fullName.isValid}
-                  placeholder={"Kullanıcı İsmi"}
-                  required={true}
-                />
-              </div>
-            </div>
-            <div class="w-full lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Email
-                </label>
-                <Input
-                  bind:value={user.email.value}
-                  bind:isValid={user.email.isValid}
-                  placeholder={"Email"}
-                  required={true}
-                />
-              </div>
-            </div>
-            <div class="w-full lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Telefon
-                </label>
-                <Input
-                  bind:value={user.phone.value}
-                  bind:isValid={user.phone.isValid}
-                  placeholder={"Telefon"}
-                  required={true}
-                />
-              </div>
-            </div>
-            <div class="w-full lg:w-3/12 px-4">
-              <div class="relative w-full mb-3">
-                <label
-                  class="block  text-blueGray-600 text-xs font-bold mb-2"
-                  for="grid-name"
-                >
-                  Şifre
-                </label>
-                <PasswordInput
-                  bind:value={user.password.value}
-                  bind:isValid={user.password.isValid}
-                  placeholder={"Şifre"}
-                  required={true}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap">
-            <div class="w-full lg:w-12/12 px-4 text-right mt-5">
-              <button
-                on:click={() => updateUser()}
-                disabled={!user.fullName.isValid}
-                class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
-                type="button"
-              >
-                {$Translate("Update")}
-              </button>
-            </div>
-          </div>
-        {/if}
-      </div>
-    </div>
+<FormPage
+  title={form.fullName || "Kullanıcıyı düzenle"}
+  subtitle="Mağazaya giriş yapan hesap. Hangi fiyatları göreceğini fiyat grubu belirler."
+  backHref="/panel/users"
+  {missing}
+  {saving}
+  {loading}
+  {notFound}
+  saveLabel="Değişiklikleri kaydet"
+  onSave={save}
+  onDelete={remove}
+  deleteConfirm="Kullanıcı silinecek; bu hesapla artık giriş yapılamaz. Emin misin?"
+>
+  <div slot="head">
+    <Toggle
+      bind:checked={form.isActive}
+      label="Giriş izni"
+      hint={form.membership ? "Açıkken mağazaya girip sipariş verebilir" : "Önce fiyat grubu seçin"}
+    />
   </div>
-</div>
+
+  <Section step="1" title="Hesap">
+    <div class="pf-grid">
+      <Field label="Ad soyad" required span="span-4">
+        <input class="pf-input" bind:value={form.fullName} />
+      </Field>
+      <Field label="E-posta" required span="span-4" hint="Giriş için kullanılır">
+        <input class="pf-input" class:invalid={form.email && !emailOk(form.email)} type="email" bind:value={form.email} />
+      </Field>
+      <Field label="Telefon" span="span-4">
+        <input class="pf-input" type="tel" bind:value={form.phone} />
+      </Field>
+    </div>
+  </Section>
+
+  <Section step="2" title="Fiyat grubu" hint="Kullanıcının mağazada ve katalogda gördüğü fiyatlar.">
+    <div class="pf-grid">
+      <Field label="Fiyat grubu" span="span-6">
+        <select class="pf-input" bind:value={form.membership}>
+          <option value="">Atanmamış (fiyat göremez)</option>
+          {#each groups as g}
+            <option value={g._id}>{g.name}{g.isActive === false ? " (pasif)" : ""}</option>
+          {/each}
+        </select>
+      </Field>
+    </div>
+  </Section>
+
+  <Section step="3" title="Bağlı firmalar">
+    {#if companies.length}
+      <ul class="cos">
+        {#each companies as c}
+          <li>
+            <span>
+              <b>{c.name}</b>
+              {#if c.city}· {c.city}{/if}
+              {#if c.country}· {c.country.toUpperCase()}{/if}
+            </span>
+            <span class="badge" class:ok={c.isActive}>{c.isActive ? "Onaylı" : "Onay bekliyor"}</span>
+            <button type="button" on:click={() => navigate(`/panel/update-customer/${c._id}`)}>Firmayı aç</button>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="muted">Bu kullanıcıya bağlı firma yok.</p>
+    {/if}
+  </Section>
+
+  <Section step="4" title="Şifre" hint="Kullanıcı şifresini unuttuysa buradan yenisini ver; boş bırakırsan değişmez.">
+    <div class="pf-grid">
+      <Field label="Yeni şifre" span="span-6" hint="En az 8 karakter">
+        <div class="pw">
+          {#if showPassword}
+            <input class="pf-input" type="text" bind:value={form.password} autocomplete="new-password" />
+          {:else}
+            <input class="pf-input" type="password" bind:value={form.password} autocomplete="new-password" />
+          {/if}
+          <button type="button" title="Göster / gizle" on:click={() => (showPassword = !showPassword)}
+            ><i class="bi {showPassword ? 'bi-eye-slash' : 'bi-eye'}" /></button
+          >
+          <button type="button" class="gen" on:click={generate}>Oluştur</button>
+        </div>
+      </Field>
+    </div>
+  </Section>
+</FormPage>
+
+<style>
+  .cos {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cos li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid #ece8e2;
+    border-radius: 12px;
+    font-size: 13.5px;
+  }
+  .cos li span:first-child {
+    flex: 1;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff4e5;
+    color: #9a5b00;
+  }
+  .badge.ok {
+    background: #e7f5ec;
+    color: #1e7a45;
+  }
+  .cos button,
+  .pw button {
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3a3533;
+    background: #fff;
+  }
+  .cos button:hover,
+  .pw button:hover {
+    border-color: #1c1a19;
+  }
+  .pw {
+    display: flex;
+    gap: 6px;
+  }
+  .muted {
+    font-size: 13px;
+    color: #9a928c;
+  }
+</style>
