@@ -31,8 +31,7 @@
   const SIZES_BY_KIND = {
     product: ["cell", "row"],
     image: ["cell", "row", "page"],
-    title: ["cell", "row"],
-    text: ["cell", "row"],
+    // Title and text are full-width bands as tall as their text: no size to pick.
   };
   const KIND_LABELS = { product: "Ürün", image: "Resim", title: "Başlık", text: "Metin" };
 

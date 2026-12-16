@@ -28,6 +28,29 @@
     page.section.category?.name ||
     "";
   const txt = (b, l) => (l === "de" && b.textDe) || b.text || b.textDe || "";
+
+  // Grid rows: a band is as tall as its text, product rows share the rest equally.
+  // A page always has room for two product rows, so a half-full last page keeps
+  // the same product size as the others.
+  const rowsOf = (items) => {
+    const rows = [];
+    let cells = 0;
+    let productRows = 0;
+    for (const item of items) {
+      if (item.span === 0) {
+        rows.push("auto");
+        continue;
+      }
+      if (cells % 2 === 0) {
+        rows.push("1fr");
+        productRows += 1;
+      }
+      cells += item.span;
+    }
+    for (; productRows < 2; productRows += 1) rows.push("1fr");
+    return rows.join(" ");
+  };
+  $: gridRows = rowsOf(page.items);
 </script>
 
 <div class="page">
@@ -39,9 +62,9 @@
       <img class="logo" src="/assets/img/logos/kochmaster.png" alt="Kochmaster" />
     </header>
 
-    <div class="grid">
+    <div class="grid" style="grid-template-rows:{gridRows}">
       {#each page.items as item}
-        <div class="slot" class:row={item.span === 2}>
+        <div class="slot" class:row={item.span === 2} class:band={item.span === 0}>
           {#if !item.block}
             <div />
           {:else if item.block.kind === "product"}
@@ -131,26 +154,39 @@
     height: 100%;
     object-fit: contain;
   }
+  .slot.band {
+    grid-column: span 2;
+    margin-bottom: -5mm; /* bands sit close to what follows them */
+  }
+  /* Bands sit close to the products they introduce: the grid gap above them is enough. */
   .block-title {
     margin: 0;
-    height: 100%;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    gap: 3mm;
     font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 44pt;
-    line-height: 0.95;
-    padding-bottom: 4mm;
-    border-bottom: 0.3mm solid #e2dfdb;
+    font-weight: 600;
+    font-size: 17pt;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .block-title::before {
+    content: "";
+    flex: none;
+    width: 1.6mm;
+    height: 6mm;
+    background: #bc0d0d;
   }
   .block-text {
     margin: 0;
-    height: 100%;
-    max-width: 62ch;
-    font-size: 12.5pt;
-    line-height: 1.5;
-    color: #2b2927;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #3a3734;
     white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
     overflow: hidden;
   }
   footer {

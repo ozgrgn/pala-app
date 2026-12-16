@@ -4,6 +4,8 @@
 //
 // Each page is a 2 x 2 grid (4 cells):
 //   size "cell" -> 1 cell, "row" -> 2 cells (a whole row), "page" -> the whole page
+// "title" and "text" blocks are bands: always full width, only as tall as their text,
+// and they use no cells; the product rows share what is left of the page.
 // "pageBreak" blocks end the current page. Every section starts on a new page.
 
 export const CELLS_PER_PAGE = 4;
@@ -15,14 +17,45 @@ const COLUMNS = 2;
 
 const span = (block) => (block.size === "page" ? CELLS_PER_PAGE : block.size === "row" ? COLUMNS : 1);
 
+export const isBand = (block) => block?.kind === "title" || block?.kind === "text";
+
+// Rough band heights in mm (text plus the gap below it), so a page never runs out of
+// room for its product rows. Measured on the longer language, so the TR and DE
+// catalogs always have the same pages and the same table of contents.
+const BAND_BUDGET = 60;
+// Past this much band height a page keeps one product row, so products never shrink much.
+const ONE_ROW_AFTER = 40;
+const TEXT_CHARS_PER_LINE = 105;
+const TEXT_MAX_LINES = 6;
+const capacity = (bands) => (bands > ONE_ROW_AFTER ? COLUMNS : CELLS_PER_PAGE);
+const bandHeight = (block) => {
+  if (block.kind === "title") return 12;
+  const longer = [block.text || "", block.textDe || ""].sort((a, b) => b.length - a.length)[0];
+  const lines = longer.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / TEXT_CHARS_PER_LINE)), 0);
+  return 4 + 5.5 * Math.min(lines, TEXT_MAX_LINES);
+};
+
 export const paginate = (sections, { startPage = 1 } = {}) => {
   const pages = [];
   const toc = [];
   let page = null;
 
   const newPage = (section) => {
-    page = { pn: startPage + pages.length, section, items: [], used: 0 };
+    page = { pn: startPage + pages.length, section, items: [], used: 0, bands: 0 };
     pages.push(page);
+  };
+
+  // Start a new page, carrying over trailing bands so a heading never ends a page
+  // apart from the products it introduces.
+  const turnPage = (section) => {
+    const carried = [];
+    const hasContent = page.items.some((i) => i.block && !isBand(i.block));
+    while (hasContent && page.items.length && isBand(page.items[page.items.length - 1].block)) carried.unshift(page.items.pop());
+    newPage(section);
+    for (const item of carried) {
+      page.items.push(item);
+      page.bands += bandHeight(item.block);
+    }
   };
 
   for (const section of sections) {
@@ -31,14 +64,27 @@ export const paginate = (sections, { startPage = 1 } = {}) => {
 
     for (const block of section.blocks || []) {
       if (block.kind === "pageBreak") {
-        if (page.used > 0) newPage(section);
+        if (page.used > 0 || page.bands > 0) newPage(section);
+        continue;
+      }
+      if (isBand(block)) {
+        const h = bandHeight(block);
+        if (page.bands + h > BAND_BUDGET) newPage(section);
+        else if (page.used > 0 && page.used >= capacity(page.bands + h)) turnPage(section);
+        else if (page.used % COLUMNS !== 0) {
+          // A band starts a new row: leave the half-empty cell empty.
+          page.items.push({ block: null, span: 1 });
+          page.used += 1;
+        }
+        page.items.push({ block, span: 0 });
+        page.bands += h;
         continue;
       }
       const size = span(block);
 
       // A full-page block always gets its own page.
       if (size === CELLS_PER_PAGE) {
-        if (page.used > 0) newPage(section);
+        if (page.used > 0 || page.bands > 0) newPage(section);
         page.items.push({ block, span: size });
         page.used = CELLS_PER_PAGE;
         continue;
@@ -48,7 +94,7 @@ export const paginate = (sections, { startPage = 1 } = {}) => {
         page.items.push({ block: null, span: 1 });
         page.used += 1;
       }
-      if (page.used + size > CELLS_PER_PAGE) newPage(section);
+      if (page.used + size > capacity(page.bands)) turnPage(section);
       page.items.push({ block, span: size });
       page.used += size;
     }
@@ -67,4 +113,4 @@ export const paginate = (sections, { startPage = 1 } = {}) => {
   };
 };
 
-export default { paginate, CELLS_PER_PAGE };
+export default { paginate, isBand, CELLS_PER_PAGE };
