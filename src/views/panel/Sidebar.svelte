@@ -22,18 +22,19 @@
   class="fixed transition-all z-[99999] non-printable
   {!$panelDrawer ? 'w-0 hidden' : ''}
   {$panelDrawer ? 'w-[18rem]' : ''}
-  bg-[#f6f8fa] h-screen flex flex-row z-[100]"
+  bg-white h-screen flex flex-row z-[100]"
 >
-  <div class="w-[18rem] shadow-lg">
-    <div class="py-2 flex justify-center">
-      <img class=" h-20" src="/assets/img/logos/logo-light.png" alt="" />
-    </div>
+  <div class="w-[18rem] side">
+    <a href="/panel/dashboard" class="brand">
+      <img src="/assets/img/logos/logo-light.png" alt="Pala Export" />
+      <span>Yönetim paneli</span>
+    </a>
 
     <div class="grid grid-cols-3 w-full mb-4 px-1 gap-2" />
 
     <div class="overflow-y-auto h-[calc(100%-9.75rem)] px-4">
-      <div class="rounded bg-neutral p-2 flex flex-col gap-1 mb-2">
-        <h2 class="text-black text-bold border-b text-md py-1">KULLANICILAR</h2>
+      <div class="group">
+        <h2 class="section">KULLANICILAR</h2>
 
         <SideMenuButton
           icon={"bi bi-person"}
@@ -47,8 +48,8 @@
           href={"/panel/customers"}
         />
       </div>
-      <div class="rounded bg-neutral p-2 flex flex-col gap-1 mb-2">
-        <h2 class="text-black text-bold border-b text-md py-1">TANIMLAMALAR</h2>
+      <div class="group">
+        <h2 class="section">TANIMLAMALAR</h2>
 
         <SideMenuButton
           icon={"bi bi-tag"}
@@ -73,10 +74,8 @@
           href={"/panel/units"}
         />
       </div>
-      <div class="rounded bg-neutral p-2 flex flex-col gap-1 mb-2">
-        <h2 class="text-black text-bold border-b text-md py-1">
-          SATIŞ İŞLEMLERİ
-        </h2>
+      <div class="group">
+        <h2 class="section">SATIŞ İŞLEMLERİ</h2>
 
         <SideMenuButton
           icon={"bi bi-cart4"}
@@ -95,10 +94,8 @@
         href={"/panel/updateProducts"}
       />
       </div>
-      <div class="rounded bg-neutral p-2 flex flex-col gap-1 mb-2">
-        <h2 class="text-black text-bold border-b text-md py-1">
-          SİTE VERİLERİ
-        </h2>
+      <div class="group">
+        <h2 class="section">SİTE VERİLERİ</h2>
 
         <SideMenuButton
           icon={"bi bi-images"}
@@ -106,8 +103,8 @@
           href={"/panel/sliders"}
         />
       </div>
-      <div class="rounded bg-neutral p-2 flex flex-col gap-1 mb-2">
-        <h2 class="text-black text-bold border-b text-md py-1">Katalog</h2>
+      <div class="group">
+        <h2 class="section">Katalog</h2>
 
         <SideMenuButton
           icon={"bi bi-images"}
@@ -143,3 +140,46 @@
     </div>
   </div>
 </div>
+
+<style>
+  .side {
+    height: 100%;
+    border-right: 1px solid #e4e2dd;
+    box-shadow: 2px 0 12px rgba(28, 26, 25, 0.04);
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 18px 0 14px;
+    margin: 0 16px 4px;
+    border-bottom: 1px solid #ece9e4;
+  }
+  .brand img {
+    height: 56px;
+    width: auto;
+  }
+  .brand span {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #bc0d0d;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 14px 0 4px;
+  }
+  .section {
+    margin: 0 0 4px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9a958f;
+  }
+</style>

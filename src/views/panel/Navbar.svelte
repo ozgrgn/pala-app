@@ -53,7 +53,7 @@
           id="navbar-default"
         >
           <div
-            class="md:min-h-0 w-full flex flex-col justify-center md:justify-between items-center bg-[#6e6e85] rounded border md:border-0 md:flex-row gap-2 w-full"
+            class="md:min-h-0 w-full flex flex-col justify-center md:justify-between items-center bg-[#1c1a19] md:bg-transparent rounded border md:border-0 md:flex-row gap-2 w-full"
           >
         
             <div
@@ -76,20 +76,23 @@
            
             </div>
             <div
-              class="flex flex-col md:flex-row items-center justify-center gap-2 w-4/12"
+              class="flex flex-col md:flex-row items-center justify-end gap-2 w-auto whitespace-nowrap shrink-0"
             >
              
              
-              <span class="text-white/80 font-medium cursor-pointer">
+              <span class="flex items-center gap-2 text-white/90 font-medium">
+                <span class="w-8 h-8 rounded-full bg-[#bc0d0d] text-white text-sm font-bold flex items-center justify-center">
+                  {($admin?.fullName || "?").trim().charAt(0).toUpperCase()}
+                </span>
                 {$admin?.fullName}
-              </span> <span class="text-white/80 mx-1 font-thin hidden md:block">|</span
-              >
-              <span
-                class="text-white font-bold cursor-pointer"
+              </span>
+              <span class="text-white/30 mx-1 font-thin hidden md:block">|</span>
+              <button
+                class="text-white/90 hover:text-white font-semibold flex items-center gap-1"
                 on:click={() => logout()}
               >
-                Çıkış yap
-              </span>
+                <i class="bi bi-box-arrow-right" /> Çıkış yap
+              </button>
             </div>
           </div>
         </div>

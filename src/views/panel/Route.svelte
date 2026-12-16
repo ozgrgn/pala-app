@@ -115,7 +115,7 @@
 <div>
   <!-- <Sidebar /> -->
 
-  <div class="relative bg-blueGray-100">
+  <div class="relative min-h-screen bg-[#f4f3f0]">
     <Sidebar />
     <div
       class="
@@ -123,7 +123,8 @@
       {$panelDrawer ? 'ml-[18rem]' : ''}
        transition-all flex flex-col"
     >
-      <div class="relative bg-[#6e6e85] md:pt-32 pb-32 pt-12" />
+      <!-- Header band: page cards overlap its lower part (-m-24 below). -->
+      <div class="relative md:pt-32 pb-32 pt-12 panel-band" />
 
       <div class="px-2 mx-auto w-full -m-24">
         <AdminNavbar />
@@ -225,3 +226,12 @@
     </div>
   </div>
 </div>
+
+<style>
+  .panel-band {
+    background:
+      radial-gradient(circle at 85% -40%, rgba(188, 13, 13, 0.55), transparent 55%),
+      linear-gradient(120deg, #1c1a19 0%, #2b2725 70%, #3a1512 100%);
+    border-bottom: 4px solid #bc0d0d;
+  }
+</style>

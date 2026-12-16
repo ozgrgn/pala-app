@@ -26,6 +26,11 @@
   const linkOf = (share) => `${window.location.origin}/k/${share.token}`;
   const textOf = (share) => `${MESSAGE[share.lang] || MESSAGE.de} ${linkOf(share)}`;
   const date = (d) => (d ? new Date(d).toLocaleDateString("tr-TR") : "—");
+  const LANG = { de: "Almanca", tr: "Türkçe" };
+
+  $: active = shares.filter((s) => !s.revokedAt);
+  $: revoked = shares.filter((s) => s.revokedAt);
+  $: totalViews = active.reduce((n, s) => n + (s.views || 0), 0);
 
   const create = async () => {
     if (!form.membership) return ToastService.error("Fiyat grubu seçin");
@@ -109,87 +114,419 @@
   };
 </script>
 
-<div class="relative mt-4 px-2 lg:px-4 mb-12 flex flex-col gap-4 text-sm">
-  <div class="bg-white rounded border p-4">
-    <h2 class="text-lg font-semibold mb-1">Katalog paylaşım linkleri</h2>
-    <p class="text-gray-600 mb-3">
-      Her link bir fiyat grubunun fiyatlarını gösterir. Müşteri giriş yapmadan açar ve PDF indirebilir.
-    </p>
-    <div class="flex flex-wrap items-end gap-3">
-      <label class="flex flex-col gap-1">Fiyat grubu
-        <select bind:value={form.membership} class="border rounded pl-2 pr-8 py-1 min-w-[14rem]">
+<div class="shares">
+  <header class="card head">
+    <div>
+      <p class="eyebrow">Katalog</p>
+      <h1>Paylaşım linkleri</h1>
+      <p class="muted">
+        Her link bir fiyat grubunun fiyatlarını gösterir. Müşteri giriş yapmadan açar, isterse PDF indirir.
+      </p>
+    </div>
+    <div class="stats">
+      <div><b>{active.length}</b><span>aktif link</span></div>
+      <div><b>{totalViews}</b><span>toplam açılma</span></div>
+    </div>
+  </header>
+
+  <form class="card create" on:submit|preventDefault={create}>
+    <h2><i class="bi bi-plus-circle" /> Yeni link</h2>
+    <div class="fields">
+      <label class="grow">Fiyat grubu
+        <select bind:value={form.membership}>
           <option value="">Seçin…</option>
           {#each memberships as m}<option value={m._id}>{m.name}</option>{/each}
         </select>
       </label>
-      <label class="flex flex-col gap-1">Dil
-        <select bind:value={form.lang} class="border rounded pl-2 pr-8 py-1">
+      <label>Dil
+        <select bind:value={form.lang}>
           <option value="de">Almanca</option><option value="tr">Türkçe</option>
         </select>
       </label>
-      <label class="flex flex-col gap-1 flex-1 min-w-[12rem]">Not (sadece sizin için)
-        <input bind:value={form.title} class="border rounded px-2 py-1" placeholder="ör. NL müşterileri Aralık" />
+      <label class="grow">Not
+        <input bind:value={form.title} placeholder="Yalnız sizin için, ör. NL müşterileri Aralık" />
       </label>
-      <button class="px-4 py-1.5 rounded bg-blue-600 text-white disabled:opacity-60" disabled={creating} on:click={create}>
-        Link oluştur
+      <button class="btn primary" type="submit" disabled={creating}>
+        {creating ? "Oluşturuluyor…" : "Link oluştur"}
       </button>
     </div>
-  </div>
+  </form>
 
-  <div class="bg-white rounded border overflow-x-auto">
-    <table class="w-full">
-      <thead class="bg-gray-50 text-left text-gray-600">
-        <tr>
-          <th class="p-2">Fiyat grubu</th><th class="p-2">Dil</th><th class="p-2">Not</th>
-          <th class="p-2">Oluşturma</th><th class="p-2">Açılma</th><th class="p-2">Link</th><th class="p-2" />
-        </tr>
-      </thead>
-      <tbody>
-        {#each shares as share (share._id)}
-          <tr class="border-t {share.revokedAt ? 'text-gray-400' : ''}">
-            <td class="p-2 font-semibold">{share.membership?.name || "—"}</td>
-            <td class="p-2 uppercase">{share.lang}</td>
-            <td class="p-2">{share.title || ""}</td>
-            <td class="p-2">{date(share.createdAt)}</td>
-            <td class="p-2">{share.views || 0}{share.lastViewedAt ? ` (son ${date(share.lastViewedAt)})` : ""}</td>
-            <td class="p-2">
-              {#if share.revokedAt}
-                İptal edildi ({date(share.revokedAt)})
-              {:else}
-                <a class="text-blue-700 underline break-all" href={linkOf(share)} target="_blank" rel="noopener">{linkOf(share)}</a>
-              {/if}
-            </td>
-            <td class="p-2">
-              {#if !share.revokedAt}
-                <div class="flex flex-wrap gap-1 justify-end">
-                  <button class="px-2 py-1 border rounded" on:click={() => copy(share)}>Kopyala</button>
-                  <a class="px-2 py-1 border rounded" target="_blank" rel="noopener"
-                    href={`https://wa.me/?text=${encodeURIComponent(textOf(share))}`}>WhatsApp</a>
-                  <a class="px-2 py-1 border rounded"
-                    href={`mailto:?subject=${encodeURIComponent("Pala Export – Katalog")}&body=${encodeURIComponent(textOf(share))}`}>E-posta</a>
-                  <button class="px-2 py-1 border rounded" disabled={!!pdfBusy} on:click={() => openPdf(share)}>PDF aç</button>
-                  {#if prepared[share._id]}
-                    <button class="px-2 py-1 rounded bg-green-600 text-white" on:click={() => sharePrepared(share)}>Şimdi paylaş</button>
-                  {:else}
-                    <button class="px-2 py-1 border rounded" disabled={!!pdfBusy} on:click={() => preparePdf(share)}
-                      title="PDF'i ek olarak gönder (WhatsApp, e-posta …)">
-                      {pdfBusy === share._id ? "Hazırlanıyor…" : "PDF paylaş"}
-                    </button>
-                  {/if}
-                  {#if confirmRevoke === share._id}
-                    <button class="px-2 py-1 rounded bg-red-600 text-white" on:click={() => revoke(share)}>Evet, iptal et</button>
-                    <button class="px-2 py-1 border rounded" on:click={() => (confirmRevoke = null)}>Vazgeç</button>
-                  {:else}
-                    <button class="px-2 py-1 border rounded text-red-700" on:click={() => (confirmRevoke = share._id)}>İptal et</button>
-                  {/if}
-                </div>
-              {/if}
-            </td>
-          </tr>
+  {#each active as share (share._id)}
+    <article class="card link">
+      <div class="who">
+        <div class="group">
+          {share.membership?.name || "—"}
+          <span class="lang">{share.lang}</span>
+        </div>
+        {#if share.title}<p class="note">{share.title}</p>{/if}
+        <p class="meta">{LANG[share.lang]} · oluşturma {date(share.createdAt)}</p>
+      </div>
+
+      <div class="views">
+        <b>{share.views || 0}</b>
+        <span>açılma</span>
+        {#if share.lastViewedAt}<small>son {date(share.lastViewedAt)}</small>{/if}
+      </div>
+
+      <div class="url">
+        <a href={linkOf(share)} target="_blank" rel="noopener" title={linkOf(share)}>
+          <i class="bi bi-link-45deg" /> …/k/{share.token.slice(0, 8)}…
+        </a>
+        <button class="icon" title="Linki kopyala" on:click={() => copy(share)}><i class="bi bi-clipboard" /></button>
+      </div>
+
+      <div class="actions">
+        <a class="btn whatsapp" target="_blank" rel="noopener"
+          href={`https://wa.me/?text=${encodeURIComponent(textOf(share))}`}><i class="bi bi-whatsapp" /> WhatsApp</a>
+        {#if prepared[share._id]}
+          <button class="btn ready" on:click={() => sharePrepared(share)}><i class="bi bi-send" /> Şimdi paylaş</button>
         {:else}
-          <tr><td class="p-4 text-gray-500" colspan="7">Henüz link yok. Yukarıdan bir fiyat grubu seçip oluşturun.</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+          <button class="btn primary" disabled={!!pdfBusy} on:click={() => preparePdf(share)}
+            title="PDF'i ek olarak gönder (WhatsApp, e-posta …)">
+            <i class="bi bi-file-earmark-pdf" /> {pdfBusy === share._id ? "Hazırlanıyor…" : "PDF paylaş"}
+          </button>
+        {/if}
+        <div class="quiet">
+          <a href={`mailto:?subject=${encodeURIComponent("Pala Export – Katalog")}&body=${encodeURIComponent(textOf(share))}`}
+            ><i class="bi bi-envelope" /> E-posta</a>
+          <button disabled={!!pdfBusy} on:click={() => openPdf(share)}><i class="bi bi-eye" /> PDF aç</button>
+          {#if confirmRevoke === share._id}
+            <button class="danger strong" on:click={() => revoke(share)}>Evet, iptal et</button>
+            <button on:click={() => (confirmRevoke = null)}>Vazgeç</button>
+          {:else}
+            <button class="danger" on:click={() => (confirmRevoke = share._id)}><i class="bi bi-x-circle" /> İptal et</button>
+          {/if}
+        </div>
+      </div>
+    </article>
+  {:else}
+    <div class="card empty">
+      <i class="bi bi-share" />
+      <p>Henüz link yok. Yukarıdan bir fiyat grubu seçip ilk linki oluşturun.</p>
+    </div>
+  {/each}
+
+  {#if revoked.length}
+    <details class="revoked">
+      <summary>İptal edilmiş linkler ({revoked.length})</summary>
+      {#each revoked as share (share._id)}
+        <div class="row">
+          <span>{share.membership?.name || "—"} · {share.lang.toUpperCase()}{share.title ? ` · ${share.title}` : ""}</span>
+          <span>{share.views || 0} açılma · iptal {date(share.revokedAt)}</span>
+        </div>
+      {/each}
+    </details>
+  {/if}
 </div>
+
+<style>
+  .shares {
+    position: relative;
+    margin: 16px 0 48px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    font-size: 14px;
+    color: #1c1a19;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e4e2dd;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(28, 26, 25, 0.06);
+  }
+  .head {
+    border-top: 5px solid #bc0d0d;
+    padding: 22px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #bc0d0d;
+  }
+  h1 {
+    margin: 2px 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .muted {
+    margin: 0;
+    color: #6b6764;
+    max-width: 560px;
+  }
+  .stats {
+    display: flex;
+    gap: 12px;
+  }
+  .stats div {
+    min-width: 110px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #f4f3f0;
+    display: flex;
+    flex-direction: column;
+  }
+  .stats b {
+    font-size: 26px;
+    line-height: 1.1;
+    color: #bc0d0d;
+  }
+  .stats span {
+    font-size: 12px;
+    color: #6b6764;
+  }
+
+  .create {
+    padding: 18px 26px 22px;
+  }
+  .create h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .create h2 i {
+    color: #bc0d0d;
+  }
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4a4744;
+  }
+  .fields label.grow {
+    flex: 1;
+    min-width: 200px;
+  }
+  .fields select,
+  .fields input {
+    border: 1px solid #d4d2cc;
+    border-radius: 6px;
+    padding: 8px 32px 8px 10px;
+    font-size: 14px;
+    background-color: #fff;
+  }
+  .fields input {
+    padding-right: 10px;
+  }
+  .fields select:focus,
+  .fields input:focus {
+    border-color: #bc0d0d;
+    box-shadow: 0 0 0 3px rgba(188, 13, 13, 0.15);
+    outline: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+  }
+  .btn.primary {
+    background: #bc0d0d;
+    color: #fff;
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: #9e0b0b;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .btn.whatsapp {
+    background: #1db656;
+    color: #fff;
+  }
+  .btn.whatsapp:hover {
+    background: #179a48;
+  }
+  .btn.ready {
+    background: #1c1a19;
+    color: #fff;
+    animation: pulse 1.4s ease-in-out 2;
+  }
+  @keyframes pulse {
+    50% {
+      box-shadow: 0 0 0 5px rgba(28, 26, 25, 0.18);
+    }
+  }
+
+  .link {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: minmax(150px, 1.2fr) 90px minmax(110px, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    border-left: 4px solid #bc0d0d;
+  }
+  .group {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lang {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #1c1a19;
+    color: #fff;
+  }
+  .note {
+    margin: 2px 0 0;
+    color: #1c1a19;
+  }
+  .meta {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #8a8580;
+  }
+  .views {
+    display: flex;
+    flex-direction: column;
+  }
+  .views b {
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .views span {
+    font-size: 12px;
+    color: #6b6764;
+  }
+  .views small {
+    font-size: 11px;
+    color: #8a8580;
+  }
+  .url {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .url a {
+    color: #1d4ed8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .url a:hover {
+    text-decoration: underline;
+  }
+  .icon {
+    padding: 4px 7px;
+    border-radius: 6px;
+    color: #4a4744;
+  }
+  .icon:hover {
+    background: #f4f3f0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 10px;
+    max-width: 300px;
+  }
+  .actions > .btn {
+    min-width: 124px;
+    justify-content: center;
+  }
+  .quiet {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+  }
+  .quiet a,
+  .quiet button {
+    color: #4a4744;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .quiet a:hover,
+  .quiet button:hover:not(:disabled) {
+    color: #1c1a19;
+    text-decoration: underline;
+  }
+  .quiet .danger {
+    color: #bc0d0d;
+  }
+  .quiet .danger.strong {
+    font-weight: 700;
+  }
+
+  .empty {
+    padding: 36px;
+    text-align: center;
+    color: #6b6764;
+  }
+  .empty i {
+    font-size: 28px;
+    color: #bc0d0d;
+  }
+  .revoked {
+    padding: 4px 4px;
+    color: #6b6764;
+  }
+  .revoked summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 6px 0;
+  }
+  .revoked .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e4e2dd;
+    font-size: 13px;
+  }
+
+  /* The panel sidebar takes ~290px, so the card is much narrower than the window. */
+  @media (max-width: 1440px) {
+    .link {
+      grid-template-columns: 1fr auto;
+      gap: 12px 18px;
+    }
+    .views {
+      text-align: right;
+    }
+    .url,
+    .actions {
+      grid-column: 1 / -1;
+    }
+    .actions {
+      max-width: none;
+      justify-content: flex-start;
+    }
+    .quiet {
+      margin-left: 8px;
+    }
+  }
+</style>
