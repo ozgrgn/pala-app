@@ -49,7 +49,7 @@
         <select bind:value={unitId} on:change={changeUnit} aria-label={$Translate("card.unit")}>
           {#each units as u}
             <option value={u._id}>
-              {$LocalizedUnitName(u._id, u.name)}{Number(u.number) > 1 ? ` · ${u.number} ${$Translate("unit.piece")}` : ""}
+              {$LocalizedUnitName(u._id, u.name)}{large && Number(u.number) > 1 ? ` · ${u.number} ${$Translate("unit.piece")}` : ""}
             </option>
           {/each}
         </select>
@@ -71,6 +71,7 @@
         </div>
       </div>
 
+      <!-- Always rendered so every card keeps the same height -->
       {#if qty && line}
         <div class="sum">
           <span>{line.totalNumber} {$Translate("unit.piece")}</span>
@@ -78,8 +79,11 @@
         </div>
       {:else if unit && Number(unit.number) > 1}
         <div class="sum muted">
-          <span>1 {$LocalizedUnitName(unit._id, unit.name)} = {money(price * unit.number)}</span>
+          <span>1 {$LocalizedUnitName(unit._id, unit.name)} = {unit.number} {$Translate("unit.piece")}</span>
+          <b>{money(price * unit.number)}</b>
         </div>
+      {:else if !large}
+        <div class="sum empty" aria-hidden="true" />
       {/if}
     {:else}
       <p class="noprice">{$Translate("card.contactForPrice")}</p>
@@ -91,7 +95,7 @@
   .bb {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .price {
     display: flex;
@@ -113,23 +117,12 @@
   }
   .row {
     display: flex;
-    flex-wrap: wrap;
     gap: 8px;
   }
   .row select {
-    flex: 1 1 100%;
+    flex: 1;
   }
   .row .step {
-    flex: 1;
-    justify-content: space-between;
-  }
-  .large .row {
-    flex-wrap: nowrap;
-  }
-  .large .row select {
-    flex: 1;
-  }
-  .large .row .step {
     flex: 0 0 auto;
   }
   select {
@@ -184,9 +177,9 @@
     background: #9e0a0a;
   }
   input {
-    flex: 1;
+    flex: 0 0 auto;
     min-width: 0;
-    width: 42px;
+    width: 38px;
     height: 34px;
     border: 0;
     text-align: center;
@@ -214,9 +207,35 @@
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
+  .bb:not(.large) .sum {
+    min-height: 30px;
+    padding: 6px 10px;
+  }
+  .sum.empty {
+    background: transparent;
+  }
   .sum.muted {
     background: #f6f4f1;
     color: #7a726d;
+  }
+  /* Phone grid has two narrow columns: give the unit select its own row */
+  @media (max-width: 600px) {
+    .bb:not(.large) .row {
+      flex-wrap: wrap;
+    }
+    .bb:not(.large) .row select {
+      flex: 1 1 100%;
+    }
+    .bb:not(.large) .row .step {
+      flex: 1 1 100%;
+      justify-content: space-between;
+    }
+    .bb:not(.large) .sum {
+      gap: 6px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
   }
   .noprice {
     font-size: 12.5px;

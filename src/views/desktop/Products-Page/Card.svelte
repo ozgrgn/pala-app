@@ -42,7 +42,7 @@
     position: relative;
     overflow: hidden;
     display: block;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 5 / 4;
     background: #fff;
     border-bottom: 1px solid #f1eee9;
   }
@@ -52,7 +52,7 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
-    padding: 14px;
+    padding: 12px;
     transition: transform 0.3s;
   }
   .card:hover .pic img {
@@ -75,11 +75,11 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px 14px 14px;
+    gap: 10px;
+    padding: 12px 12px 12px;
   }
-  .title {
-    flex: 1;
+  .buy {
+    margin-top: auto;
   }
   .no {
     display: block;
@@ -95,7 +95,8 @@
     line-height: 1.35;
     color: #1c1a19;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
+    min-height: calc(2 * 1.35em);
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
