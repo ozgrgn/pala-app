@@ -55,6 +55,51 @@
     ToastService.success("Link iptal edildi");
   };
 
+  // Share the PDF as an attachment (WhatsApp, Mail …) through the device's share menu.
+  // Two clicks on purpose: the first prepares the file, the second opens the menu. Browsers
+  // (Safari above all) only open it straight from a click, not after a few seconds of waiting.
+  let prepared = {};
+
+  const download = (file) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    ToastService.success("PDF indirildi; WhatsApp'a sürükleyip bırakabilirsiniz");
+  };
+
+  const preparePdf = async (share) => {
+    pdfBusy = share._id;
+    try {
+      const res = await fetch(RestService.sharedCatalogPdfFileUrl(share.token));
+      if (!res.ok) throw new Error(String(res.status));
+      const name =
+        /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "Pala-Export-Katalog.pdf";
+      const file = new File([await res.blob()], name, { type: "application/pdf" });
+      if (navigator.canShare?.({ files: [file] })) prepared = { ...prepared, [share._id]: file };
+      else download(file); // no share menu in this browser
+    } catch (e) {
+      ToastService.error("PDF hazırlanamadı");
+    }
+    pdfBusy = null;
+  };
+
+  const sharePrepared = async (share) => {
+    const file = prepared[share._id];
+    const { [share._id]: _, ...rest } = prepared;
+    prepared = rest;
+    try {
+      await navigator.share({ files: [file], text: textOf(share) });
+    } catch (e) {
+      // AbortError = the user closed the menu. Anything else (e.g. blocked by the browser): download instead.
+      if (e.name !== "AbortError") {
+        console.warn("PDF share failed, downloading instead:", e.name, e.message);
+        download(file);
+      }
+    }
+  };
+
   const openPdf = async (share) => {
     pdfBusy = share._id;
     const res = await RestService.buildSharedCatalogPdf(share.token);
@@ -122,9 +167,15 @@
                     href={`https://wa.me/?text=${encodeURIComponent(textOf(share))}`}>WhatsApp</a>
                   <a class="px-2 py-1 border rounded"
                     href={`mailto:?subject=${encodeURIComponent("Pala Export – Katalog")}&body=${encodeURIComponent(textOf(share))}`}>E-posta</a>
-                  <button class="px-2 py-1 border rounded" disabled={pdfBusy === share._id} on:click={() => openPdf(share)}>
-                    {pdfBusy === share._id ? "Hazırlanıyor…" : "PDF"}
-                  </button>
+                  <button class="px-2 py-1 border rounded" disabled={!!pdfBusy} on:click={() => openPdf(share)}>PDF aç</button>
+                  {#if prepared[share._id]}
+                    <button class="px-2 py-1 rounded bg-green-600 text-white" on:click={() => sharePrepared(share)}>Şimdi paylaş</button>
+                  {:else}
+                    <button class="px-2 py-1 border rounded" disabled={!!pdfBusy} on:click={() => preparePdf(share)}
+                      title="PDF'i ek olarak gönder (WhatsApp, e-posta …)">
+                      {pdfBusy === share._id ? "Hazırlanıyor…" : "PDF paylaş"}
+                    </button>
+                  {/if}
                   {#if confirmRevoke === share._id}
                     <button class="px-2 py-1 rounded bg-red-600 text-white" on:click={() => revoke(share)}>Evet, iptal et</button>
                     <button class="px-2 py-1 border rounded" on:click={() => (confirmRevoke = null)}>Vazgeç</button>

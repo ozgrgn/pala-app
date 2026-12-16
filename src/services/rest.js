@@ -128,6 +128,8 @@ const getSharedCatalog = (token, print) =>
   Http.get(`${ENV.API_URL}/catalogShare/public/${token}`, print ? { print: true } : {});
 const buildSharedCatalogPdf = (token) => Http.post(`${ENV.API_URL}/catalogShare/public/${token}/pdf`, {});
 const getCatalogShares = () => Http.get(`${ENV.API_URL}/catalogShare`, {}, "admin");
+// Direct PDF bytes (same origin rules as the API), used to attach the PDF to a share.
+const sharedCatalogPdfFileUrl = (token) => `${ENV.API_URL}/catalogShare/public/${token}/pdf/file`;
 const createCatalogShare = (data) => Http.post(`${ENV.API_URL}/catalogShare`, data, "admin");
 const revokeCatalogShare = (shareId) => Http.put(`${ENV.API_URL}/catalogShare/${shareId}/revoke`, {}, "admin");
 const getCatalogSection = (sectionId) =>
@@ -628,6 +630,7 @@ export default {
   buildSharedCatalogPdf,
   getCatalogShares,
   createCatalogShare,
+  sharedCatalogPdfFileUrl,
   revokeCatalogShare,
   addCatalogSection,
   updateCatalogSection,
