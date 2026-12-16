@@ -71,15 +71,23 @@
           if ($location?.pathname?.indexOf("panel") == -1) {
             navigate("/panel/dashboard");
           }
-        } else {
+        } else if (!response?.networkError) {
+          // Only a real auth answer logs out; a network blip keeps the session
           admin.set(null);
         }
       }
     });
+    window.addEventListener("pala:auth-expired", onAuthExpired);
   });
+
+  // Any admin request that comes back "not logged in" ends the panel session
+  const onAuthExpired = (e) => {
+    if (e.detail?.tokenType === "admin") admin.set(null);
+  };
 
   onDestroy(() => {
     adminAuthSubscription();
+    window.removeEventListener("pala:auth-expired", onAuthExpired);
   });
 
   // let userAuthSubscription = user.subscribe(async (auth) => {
@@ -126,7 +134,7 @@
       <!-- Header band: page cards overlap its lower part (-m-24 below). -->
       <div class="relative md:pt-32 pb-32 pt-12 panel-band" />
 
-      <div class="px-2 mx-auto w-full -m-24">
+      <div class="px-2 mx-auto w-full -m-24 panel-content">
         <AdminNavbar />
         <Router>
           <!-- Dashboard -->
@@ -233,5 +241,112 @@
       radial-gradient(circle at 85% -40%, rgba(188, 13, 13, 0.55), transparent 55%),
       linear-gradient(120deg, #1c1a19 0%, #2b2725 70%, #3a1512 100%);
     border-bottom: 4px solid #bc0d0d;
+  }
+
+  /* Shared look for the template-built list and form pages (they repeat the
+     same Tailwind classes, so the panel restyles them here in one place). */
+  .panel-content :global(table thead th) {
+    background: #faf9f7 !important;
+    color: #7a726d !important;
+    border-color: #ece9e4 !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .panel-content :global(table tbody tr) {
+    border-top: 1px solid #f1eee9;
+    transition: background 0.12s;
+  }
+  .panel-content :global(table tbody tr:hover) {
+    background: #fcfaf7;
+  }
+  .panel-content :global(table tbody td) {
+    color: #2b2725;
+    font-size: 13px;
+  }
+  .panel-content :global(table th),
+  .panel-content :global(table td) {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  /* Status cells are buttons with cursor-default: show them as soft pills */
+  .panel-content :global(td button.bg-green-500),
+  .panel-content :global(td button.bg-red-500) {
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: none !important;
+  }
+  .panel-content :global(td button.bg-green-500) {
+    background: #e7f5ec !important;
+    color: #1e7a45 !important;
+  }
+  .panel-content :global(td button.bg-red-500) {
+    background: #fbeaea !important;
+    color: #a3141b !important;
+  }
+  .panel-content :global(td button.bg-green-500:not(.cursor-default):hover),
+  .panel-content :global(td button.bg-red-500:not(.cursor-default):hover) {
+    filter: brightness(0.95);
+    outline: 1px solid currentColor;
+  }
+  /* Row actions (Düzenle / Sil) */
+  .panel-content :global(td button.border-blue-600) {
+    background: #fff !important;
+    color: #3a3533 !important;
+    border: 1px solid #ddd8d1 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    margin: 0 2px;
+  }
+  .panel-content :global(td button.border-blue-600:hover) {
+    border-color: #1c1a19 !important;
+    color: #1c1a19 !important;
+  }
+  .panel-content :global(td button.pbtn-danger) {
+    color: #a3141b !important;
+    border-color: #f0d4d4 !important;
+  }
+  .panel-content :global(td button.pbtn-danger:hover) {
+    background: #bc0d0d !important;
+    border-color: #bc0d0d !important;
+    color: #fff !important;
+  }
+  /* Top-of-page buttons (Ekle / Geri) sitting on the dark band */
+  .panel-content :global(button.hover\:text-red-700.mb-2) {
+    background: #fff !important;
+    color: #bc0d0d !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 9px 16px !important;
+    font-size: 12.5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18) !important;
+    margin-top: 6px;
+  }
+  .panel-content :global(button.hover\:text-red-700.mb-2:hover) {
+    background: #bc0d0d !important;
+    color: #fff !important;
+  }
+  /* Cards */
+  .panel-content :global(.shadow-lg.rounded.bg-white) {
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(28, 26, 25, 0.06), 0 8px 24px rgba(28, 26, 25, 0.06) !important;
+    overflow: hidden;
+  }
+  /* Pagination */
+  .panel-content :global(.bg-\[\#6e6e85\]) {
+    background: #1c1a19 !important;
+    border-color: #1c1a19 !important;
+  }
+  .panel-content :global(button.bg-white.text-blue-600.border-blue-600) {
+    color: #3a3533 !important;
+    border-color: #ddd8d1 !important;
+  }
+  .panel-content :global(select.border-blue-600) {
+    border-color: #ddd8d1 !important;
+    color: #3a3533 !important;
+    border-radius: 8px;
   }
 </style>

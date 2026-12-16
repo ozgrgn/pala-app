@@ -30,7 +30,7 @@
   const addPhase = async () => {
     let data = {};
     values.map((v) => {
-      if (phase[v.key].value) {
+      if (![undefined, null, ""].includes(phase[v.key].value)) {
       data[v.key] = phase[v.key]?.value;}
     });
     let response = await RestService.addPhase(data);

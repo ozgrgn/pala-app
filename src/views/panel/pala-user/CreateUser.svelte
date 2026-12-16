@@ -30,7 +30,7 @@
   const addUser = async () => {
     let data = {};
     values.map((v) => {
-      if (user[v.key].value) {
+      if (![undefined, null, ""].includes(user[v.key].value)) {
       data[v.key] = user[v.key]?.value;}
     });
     let response = await RestService.addUser(data);

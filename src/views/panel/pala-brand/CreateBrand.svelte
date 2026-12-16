@@ -30,7 +30,7 @@
   const addBrand = async () => {
     let data = {};
     values.map((v) => {
-      if (brand[v.key].value) {
+      if (![undefined, null, ""].includes(brand[v.key].value)) {
       data[v.key] = brand[v.key]?.value;}
     });
     let response = await RestService.addBrand(data);

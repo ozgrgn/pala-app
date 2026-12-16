@@ -190,6 +190,7 @@ findProductImage()
           </button>
           <div class="relative">
             <NumberInput
+              integer
               bind:value={salesItem.quantity}
               customClass="appearance-none w-12 text-center"
               required={false}

@@ -10,6 +10,7 @@
   import Switch from "$components/Switch.svelte";
   import { useParams } from "svelte-navigator";
   import { bind } from "svelte-simple-modal";
+  import { modal } from "$services/store";
   import Alert from "$components/Alert.svelte";
   const deleteSliderApprove = (sliderId) => {
     modal.set(
@@ -80,7 +81,7 @@
       ToastService.success("İşlem başarılı");
       navigate("/panel/sliders");
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -100,7 +101,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
         type="button"
         on:click={() => deleteSliderApprove($params.sliderId)}
       >

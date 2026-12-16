@@ -1,6 +1,8 @@
 <script>
   import RestService from "../../services/rest";
   import Loading from "../Loading.svelte";
+  import ToastService from "../../services/toast";
+  import { TranslateApiMessage } from "../../services/language";
   export let value;
   export let isValid;
   let loading;
@@ -11,18 +13,23 @@
     isValid = true;
   }
   const onFileSelected = async (e) => {
-    let image = e.target.files[0];
+    const image = e.target.files?.[0];
+    // Cancelling the file dialog must keep the current image
+    if (!image) return;
     loading = true;
-    try {
-      let uploadedImage = await RestService.uploadImage(image);
-
-      value = uploadedImage["file"];
+    const uploadedImage = await RestService.uploadImage(image);
+    if (uploadedImage?.status && uploadedImage.file) {
+      value = uploadedImage.file;
       isValid = true;
-    } catch (error) {
-      isValid = false;
-      console.log("image upload error", error.message);
+    } else {
+      // Keep the previous image on failure and tell the user why
+      ToastService.error(
+        $TranslateApiMessage(uploadedImage?.message) || "Resim yüklenemedi."
+      );
     }
     loading = false;
+    // Allow picking the same file again after a failure
+    e.target.value = "";
   };
 </script>
 
@@ -47,7 +54,7 @@
   <input
     style="display:none"
     type="file"
-    accept=".jpg, .jpeg, .png, .webp, .pdf"
+    accept=".jpg, .jpeg, .png, .webp"
     on:change={(e) => onFileSelected(e)}
     bind:this={fileinput}
   />

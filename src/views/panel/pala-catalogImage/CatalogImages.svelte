@@ -81,7 +81,7 @@
       <div class="rounded-t mb-0 px-4 py-3 border-0">
         <div class="flex flex-wrap items-center">
           <div class="relative w-full px-4 max-w-full flex-grow flex-1">
-            <h3 class="font-semibold text-lg text-blueGray-700">Kategoriler</h3>
+            <h3 class="font-semibold text-lg text-blueGray-700">Giriş / Son Resimleri</h3>
           </div>
         </div>
       </div>
@@ -156,7 +156,7 @@
                     </button>
                     <button
                       on:click={() => deleteCatalogImageApprove(catalogImage._id.toString())}
-                      class="bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
+                      class="pbtn-danger bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
                       type="button"
                     >
                       {$Translate("Delete")}
@@ -214,7 +214,7 @@
           {/each}
 
           <button
-            onclick={ceilAndCalculate}
+            on:click={ceilAndCalculate}
             class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none  "
             type="button"
           >

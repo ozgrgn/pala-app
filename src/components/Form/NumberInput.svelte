@@ -11,6 +11,8 @@
   export let customClass = "";
   export let change = () => {};
   export let input = () => {};
+  // Quantities (pieces, cartons) are whole numbers; prices may have decimals
+  export let integer = false;
   let validate, validity;
   if (value < 0) {
     value = 0;
@@ -28,6 +30,13 @@
   });
 
   onDestroy(validityUnsub);
+
+  // Block exponent and sign keys; block the decimal separators for whole numbers.
+  const blockKeys = (event) => {
+    const blocked = ["e", "E", "+", "-"];
+    if (integer) blocked.push(".", ",");
+    if (blocked.includes(event.key)) event.preventDefault();
+  };
 </script>
 
 <input
@@ -41,9 +50,10 @@
   on:change={change(value)}
   on:input={input(value)}
   min="0"
+  step={integer ? "1" : "any"}
+  inputmode={integer ? "numeric" : "decimal"}
   {disabled}
-  {customClass}
-  onkeydown="return (event.keyCode !== 69 && event.keyCode !== 188 && event.keyCode !== 190 && event.keyCode !== 189 && event.keyCode !== 52)"
+  on:keydown={blockKeys}
 />
 
 {#if $validity.dirty && !$validity.valid}

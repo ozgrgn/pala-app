@@ -131,7 +131,7 @@
         }`
       );
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -155,7 +155,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
         type="button"
         on:click={() => deleteCustomerApprove($editParams.customerId)}
       >
@@ -430,7 +430,7 @@
                     <div class="flex justify-end">
                       <button
                         on:click={() => deleteImage(index)}
-                        class="w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                        class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                         type="button"
                       >
                         SİL

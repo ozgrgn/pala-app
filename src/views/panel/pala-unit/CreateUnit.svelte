@@ -31,7 +31,7 @@
   const addUnit = async () => {
     let data = {};
     values.map((v) => {
-      if (unit[v.key].value) {
+      if (![undefined, null, ""].includes(unit[v.key].value)) {
       data[v.key] = unit[v.key]?.value;}
     });
     let response = await RestService.addUnit(data);

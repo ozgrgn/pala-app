@@ -12,6 +12,7 @@
   import ToastService from "$services/toast";
   import { navigate, useParams } from "svelte-navigator";
   import { bind } from "svelte-simple-modal";
+  import { modal } from "$services/store";
   const deleteCatApprove = (catId) => {
     modal.set(
       bind(Alert, {
@@ -44,7 +45,7 @@
 
   const updateCat = async () => {
     let editedCat = {};
-    editedCat.images = cat.images;
+    editedCat.images = (cat.images || []).filter((i) => i?.image);
 
     values.map((v) => {
       if (v.key != "images") {
@@ -89,7 +90,7 @@
       ToastService.success("İşlem başarılı");
       navigate("/panel/cats");
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -109,7 +110,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
         type="button"
         on:click={() => deleteCatApprove($params.catId)}
       >
@@ -230,7 +231,7 @@
                     <div class="flex justify-end">
                       <button
                         on:click={() => deleteImage(index)}
-                        class="w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                        class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                         type="button"
                       >
                         SİL

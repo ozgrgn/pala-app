@@ -34,14 +34,21 @@
         if ($location?.pathname?.indexOf("store/") == -1) {
           navigate("/store/home");
         }
-      } else {
+      } else if (!response?.networkError) {
+        // Only a real auth answer logs out; a network blip keeps the session
         user.set(null);
       }
     }
   });
 
+  const onAuthExpired = (e) => {
+    if (e.detail?.tokenType === "user") user.set(null);
+  };
+  window.addEventListener("pala:auth-expired", onAuthExpired);
+
   onDestroy(() => {
     userAuthSubscription();
+    window.removeEventListener("pala:auth-expired", onAuthExpired);
   });
 </script>
 <Modal show={$modal} />

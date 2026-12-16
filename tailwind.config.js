@@ -7,6 +7,8 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Tailwind 3 renamed blueGray to slate; the template still uses blueGray
+        blueGray: colors.slate,
         dark: {
           50: "#fafbfd",
           100: "#f2f2f2",

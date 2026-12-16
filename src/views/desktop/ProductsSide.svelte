@@ -18,7 +18,7 @@ let tempSearch
     salesItems.set($salesItems);
   };
   const approveBasket = () => {
-  
+    if (loading) return;
     modal.set(
       bind(Alert, {
         message: $Translate("cart.confirmQ"),
@@ -34,8 +34,7 @@ let tempSearch
 
   const getCats = async () => {
     let response = await RestService.getCats(undefined, undefined, true);
-    cats = response["cats"];
-    console.log(cats, "cats");
+    cats = response?.["cats"];
   };
   getCats();
 
@@ -68,25 +67,29 @@ let tempSearch
       : 0;
 
   const approve = async () => {
-    loading=true
-    let kdv=customers && customers[0].country=="de"?Number(total*0.19).toFixed(2):0
-    let approveResponse = await RestService.addTransactionByUser({
+    // One order per click: ignore repeats while the first request is running
+    if (loading) return;
+    if (!customerId) {
+      ToastService.error($Translate("cart.noCompany"));
+      return;
+    }
+    loading = true;
+    const kdv =
+      customers?.[0]?.country == "de" ? Number((total * 0.19).toFixed(2)) : 0;
+    const approveResponse = await RestService.addTransactionByUser({
       salesItems: $salesItems,
       customerId,
       total,
-      kdv
-      
+      kdv,
     });
-    if (approveResponse["status"]) {
+    if (approveResponse?.status) {
       ToastService.success($Translate("cart.sent"));
       salesItems.set(null);
-      loading=true
       window.location.reload();
     } else {
-      ToastService.error($TranslateApiMessage(approveResponse.message));
-      loading=true
+      ToastService.error($TranslateApiMessage(approveResponse?.message));
+      loading = false;
     }
-
   };
 $: if(tempSearch) {
   search.set(null)

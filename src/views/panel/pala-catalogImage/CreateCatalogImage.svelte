@@ -33,7 +33,7 @@
   const addCatalogImage = async () => {
     let data = {};
     values.map((v) => {
-      if (catalogImage[v.key].value) {
+      if (![undefined, null, ""].includes(catalogImage[v.key].value)) {
       data[v.key] = catalogImage[v.key]?.value;}
     });
     let response = await RestService.addCatalogImage(data);

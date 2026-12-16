@@ -26,11 +26,15 @@
     );
   };
   const setCampaign = async (productId, product) => {
-    product.campaign = !product.campaign;
-    let response = await RestService.updateProduct(productId, product);
-    if (response && response.status) {
-      getProducts($search);
+    // Send only the flag; the row flips after the server confirms
+    const response = await RestService.updateProduct(productId, {
+      campaign: !product.campaign,
+    });
+    if (response?.status) {
+      getProducts();
       ToastService.success("Kampanya değişikliği başarılı");
+    } else {
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
   onMount(() => {
@@ -40,9 +44,7 @@
   });
   const navigateAndSkip = async (product) => {
     activePage.set(skip);
-    navigate(
-      `/panel/update-product/${product._id.toString()}?limit=${limit}&skip=${skip}&isActive=${isActive}&catalogActive=${catalogActive}&cat=${cat}`
-    );
+    navigate(`/panel/update-product/${product._id.toString()}?${listQuery()}`);
   };
   let products;
   let active;
@@ -60,43 +62,40 @@
     { name: "Aktif", key: true },
     { name: "Pasif", key: false },
   ];
-  let limit = params(location.search)["limit"]
-    ? params(location.search)["limit"]
-    : 20;
-  let skip = params(location.search)["skip"]
-    ? params(location.search)["skip"]
-    : 0;
-  let isActive =
-    params(location.search)["isActive"] == "null"
+  // URL values come back as strings; "undefined"/"null" mean "no filter"
+  const fromUrl = (key) => {
+    const v = params(location.search)[key];
+    return v === undefined || v === null || v === "" || v === "undefined" || v === "null"
       ? undefined
-      : params(location.search)["isActive"];
-  let catalogActive =
-    params(location.search)["catalogActive"] == "null"
-      ? undefined
-      : params(location.search)["catalogActive"];
-  let cat =
-    params(location.search)["cat"] == null ||
-    params(location.search)["cat"] == "null"
-      ? undefined
-      : params(location.search)["cat"];
-$:console.log(params(location.search)["cat"],cat,"iiiii")
-  const nextProducts = async (search) => {
+      : v;
+  };
+  let limit = Number(fromUrl("limit")) || 20;
+  let skip = Number(fromUrl("skip")) || 0;
+  let isActive = fromUrl("isActive");
+  let catalogActive = fromUrl("catalogActive");
+  let cat = fromUrl("cat");
+
+  // Current list state as a query string, without unset filters
+  const listQuery = () =>
+    new URLSearchParams(
+      Object.entries({ limit, skip, isActive, catalogActive, cat }).filter(
+        ([, v]) => v !== undefined && v !== null
+      )
+    ).toString();
+  const nextProducts = async (term) => {
     skip = 0;
-    getProducts(search);
+    getProducts(term);
   };
   const getCats = async () => {
     let response = await RestService.getCats(undefined, undefined, true);
-    cats = response["cats"];
-    console.log(cats, "cats");
+    cats = response?.["cats"];
   };
   getCats();
-  const getProducts = async (search) => {
-   
+  // Default to the search box so paging and filters keep the search
+  const getProducts = async (term) => {
+    if (term === undefined) term = $search;
     if ($activePage) {
-      skip = $activePage;
-    }
-    if(cat=="null") {
-      cat=undefined
+      skip = Number($activePage) || 0;
     }
     let response = await RestService.getProducts(
       limit,
@@ -104,10 +103,14 @@ $:console.log(params(location.search)["cat"],cat,"iiiii")
       isActive,
       cat,
       undefined,
-      search,
+      term,
       undefined,
       catalogActive
     );
+    if (!response?.status) {
+      ToastService.error($TranslateApiMessage(response?.message));
+      return;
+    }
     totalDataCount = response["count"];
     activeCases[0].count = totalDataCount;
     activeCases[1].count = response["active"];
@@ -121,11 +124,11 @@ $:console.log(params(location.search)["cat"],cat,"iiiii")
 
   const deleteProduct = async (productId) => {
     let response = await RestService.deleteProduct(productId);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success($Translate("Successfully-deleted"));
       getProducts();
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
   const ceilAndCalculate = () => {
@@ -380,7 +383,7 @@ $:console.log(params(location.search)["cat"],cat,"iiiii")
                     <button
                       on:click={() =>
                         deleteProductApprove(product._id.toString())}
-                      class="bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                      class="pbtn-danger bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                       type="button"
                     >
                       {$Translate("Delete")}
@@ -399,9 +402,7 @@ $:console.log(params(location.search)["cat"],cat,"iiiii")
         >
           <Select
             bind:value={limit}
-            change={() => {
-              getProducts();
-            }}
+            change={() => nextProducts()}
             values={[
               { header: "20", limit: 20 },
               { header: "50", limit: 50 },
@@ -442,7 +443,7 @@ $:console.log(params(location.search)["cat"],cat,"iiiii")
             {/each}
           {/if}
           <button
-            onclick={ceilAndCalculate}
+            on:click={ceilAndCalculate}
             class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
             type="button"
           >

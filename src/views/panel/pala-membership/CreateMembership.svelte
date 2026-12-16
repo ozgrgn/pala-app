@@ -28,7 +28,7 @@
   const addMembership = async () => {
     let data = {};
     values.map((v) => {
-      if (membership[v.key].value) {
+      if (![undefined, null, ""].includes(membership[v.key].value)) {
         data[v.key] = membership[v.key]?.value;
       }
     });

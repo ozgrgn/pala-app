@@ -86,7 +86,7 @@
     console.log(salesItem,"stock")
     salesItem.total = Number((salesItem.unitPrice * salesItem.totalNumber).toFixed(2));
     salesItems = [...salesItems, salesItem];
-    total = total + salesItem.total;
+    total = Math.round((total + salesItem.total) * 100) / 100;
 
     salesItem = {
       product: null,
@@ -100,7 +100,7 @@
   };
   const deleteSalesItem = async (index) => {
     console.log(index, salesItems);
-    total = total - salesItems[index].total;
+    total = Math.round((total - salesItems[index].total) * 100) / 100;
     salesItems.splice(index, 1);
     salesItems = salesItems;
 
@@ -332,6 +332,7 @@
                 </td>
                 <td class="px-4 lg:w-24">
                   <NumberInput
+                    integer
                     bind:value={salesItem.quantity}
                     placeholder="0"
                     required={false}
@@ -397,7 +398,7 @@
                   <td class="text-center">
                     <button
                       on:click={() => deleteSalesItem(index)}
-                      class="bg-red-600 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
+                      class="pbtn-danger bg-red-600 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
                       type="button"
                     >
                       <i class="bi bi-bag-dash-fill text-xl" />

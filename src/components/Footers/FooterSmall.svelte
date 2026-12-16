@@ -8,7 +8,7 @@
 
 <footer
   class="pb-6 {absolute
-    ? 'absolute w-full bottom-0 bg-blueGray-800'
+    ? 'absolute w-full bottom-0'
     : 'relative'}"
 >
   <div class="container mx-auto px-4">

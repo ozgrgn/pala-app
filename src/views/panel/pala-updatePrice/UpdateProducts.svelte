@@ -52,80 +52,69 @@
     let response = await RestService.getProducts();
     if (response && response["status"]) {
       products = response["products"];
-    } else console.log("ürünler gelemedi");
+    } else ToastService.error($TranslateApiMessage(response?.message));
   };
+  let sending = false;
+  let skipped = [];
   const send = async () => {
-    let response = await RestService.updatePrices(products);
-    if (response["status"]) {
+    if (sending) return;
+    sending = true;
+    // Only ids and prices go to the server; other fields stay as they are in the DB
+    const payload = products.map((p) => ({ _id: p._id, prices: p.prices }));
+    const response = await RestService.updatePrices(payload);
+    sending = false;
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
+      newPrices = false;
+      getProducts();
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
   const updatePrices = async () => {
-    products.map((product, i) => {
-      let a = product.prices.find((price) => price._id == targetPriceId);
-      console.log(a, "aaaa");
-      if (a) {
-        console.log("no");
-      } else {
-        let addMembership = memberships.find(
-          (membership) => membership._id == targetPriceId
-        );
-        products[i].prices.push({
-          name: addMembership.name,
-          _id: addMembership._id,
-        });
-        console.log(product.no, products[i].prices, "şşş");
+    const pct = Number(percent);
+    if (!Number.isFinite(pct)) {
+      ToastService.error("Geçerli bir yüzde girin.");
+      return;
+    }
+    const target = memberships.find((m) => m._id == targetPriceId);
+    skipped = [];
+    products.forEach((product, i) => {
+      product.prices = product.prices || [];
+      const base = Number(product.prices.find((p) => p._id == basePriceId)?.price);
+      // No base price: leave this product's target price untouched
+      if (!Number.isFinite(base) || base <= 0) {
+        skipped.push(product.no || product.name);
+        return;
       }
-      product.prices.map((price, y) => {
-        console.log(product.no, price, "----");
-        if (price._id == targetPriceId) {
-          console.log(product.no, price, "price");
-          let basePrice = product.prices.find(
-            (price) => price._id == basePriceId
-          ).price
-            ? product.prices.find((price) => price._id == basePriceId).price
-            : 0;
-          console.log(product.no, basePrice, "basePrice");
-          products[i].prices[y].price = Number(
-            basePrice + (basePrice * percent) / 100
-          ).toFixed(2);
-          products[i].prices[y].price=Number(products[i].prices[y].price)
-          
-          console.log(
-            product.no,
-            products[i].prices[y],
-            products[i].prices[y].price,
-            basePrice + (basePrice * percent) / 100,
-            "products[i].prices[y]"
-          );
-
-          // console.log(product.no,Number(
-          //   basePrice + (basePrice * percent) / 100
-          // ).toFixed(2))
-        }
-      });
+      let entry = product.prices.find((p) => p._id == targetPriceId);
+      if (!entry) {
+        entry = { name: target?.name, _id: targetPriceId };
+        product.prices.push(entry);
+      }
+      entry.price = Math.round(base * (1 + pct / 100) * 100) / 100;
+      products[i] = product;
     });
     newPrices = true;
-    console.log(products, "products");
+    if (skipped.length) {
+      ToastService.error(
+        `${skipped.length} üründe referans fiyat yok, bu ürünlerin fiyatı değiştirilmedi.`
+      );
+    }
   };
   let memberships;
   const getMemberships = async () => {
     let response = await RestService.getMemberships();
-    memberships = response["memberships"];
-    memberships.map((membership, i) => {
-      memberships[i]["price"] = 0;
+    memberships = response?.["memberships"] || [];
+    memberships.forEach((membership) => {
+      membership.price = 0;
     });
-    console.log(memberships, "bbbbb");
   };
 
   getMemberships();
   $: if (basePriceId) {
-    console.log(basePriceId);
-    _memberships = memberships.filter((item) => item._id != basePriceId);
-    console.log(memberships, _memberships, " ,a_");
+    _memberships = (memberships || []).filter((item) => item._id != basePriceId);
   }
   // const tmp = async () => {
   //   let response = await RestService.tmp();
@@ -237,8 +226,9 @@
                       sendApprove();
                     }}
                     class="bg-green-500 disabled:bg-red-300 h-9 text-white active:bg-bred-400 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1"
+                    disabled={sending}
                   >
-                    Tümünü Değiştir
+                    {sending ? "Kaydediliyor..." : "Tümünü Değiştir"}
                   </button>
                 {/if}
               {/if}
@@ -305,13 +295,13 @@
                   <td
                     class="border-t-0 border px-2 align-middle border text-xs whitespace-nowrap text-center font-semibold"
                   >
-                    {product.prices.find((price) => price._id == basePriceId)
-                      .price
-                      ? product.prices.find((price) => price._id == basePriceId)
-                          .price
+                    {product.prices?.find((price) => price._id == basePriceId)
+                      ?.price
+                      ? product.prices?.find((price) => price._id == basePriceId)
+                          ?.price
                       : "-"}
-                    {product.prices.find((price) => price._id == basePriceId)
-                      .price
+                    {product.prices?.find((price) => price._id == basePriceId)
+                      ?.price
                       ? "€"
                       : ""}</td
                   >

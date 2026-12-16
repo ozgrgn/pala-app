@@ -28,7 +28,7 @@
   const addComp = async () => {
     let data = {};
     values.map((v) => {
-      if (comp[v.key].value) {
+      if (![undefined, null, ""].includes(comp[v.key].value)) {
       data[v.key] = comp[v.key]?.value;}
     });
     let response = await RestService.addComp(data);

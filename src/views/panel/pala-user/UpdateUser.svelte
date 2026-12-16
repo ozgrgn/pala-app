@@ -13,6 +13,7 @@
   import ToastService from "$services/toast";
   import { navigate, useParams } from "svelte-navigator";
   import { bind } from "svelte-simple-modal";
+  import { modal } from "$services/store";
   const deleteUserApprove = (userId) => {
     modal.set(
       bind(Alert, {
@@ -38,8 +39,7 @@
   let memberships;
   const getMemberships = async () => {
     let response = await RestService.getMemberships(undefined, undefined);
-    memberships = response["memberships"];
-    console.log(memberships, "memberships");
+    memberships = response?.["memberships"] || [];
   };
   getMemberships();
   let user;
@@ -56,27 +56,31 @@
 
   const updateUser = async () => {
     let editedUser = {};
-    if (user.phone.value.replace(/\s/g, "").length < 10) {
+    const phoneDigits = (user.phone?.value || "").replace(/\s/g, "");
+    if (phoneDigits && phoneDigits.length < 10) {
       ToastService.error("Telefon numaranızı kontrol ediniz.");
       return;
     }
 
     values.map((v) => {
-      editedUser[v.key] = user[v.key].value;
+      editedUser[v.key] = user[v.key]?.value;
     });
+    // Empty means "unchanged" / "no group"; never send "" to the API
+    if (!editedUser.password) delete editedUser.password;
+    if (!editedUser.membership) editedUser.membership = null;
 
     let response = await RestService.updateUser(user._id, editedUser);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
       navigate("/panel/users");
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
   const getUser = async () => {
     let response = await RestService.getUser($params.userId);
-    if (response["status"]) {
+    if (response?.status) {
       values.map((v) => {
         if (v.customValue) {
           response["user"][v.key] = {
@@ -94,7 +98,7 @@
         user.isActive.value = false;
       }
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
@@ -116,11 +120,11 @@
   };
   const deleteUser = async (userId) => {
     let response = await RestService.deleteUser(userId);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success("İşlem başarılı");
       navigate("/panel/users");
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -140,7 +144,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
         type="button"
         on:click={() => deleteUserApprove($params.userId)}
       >

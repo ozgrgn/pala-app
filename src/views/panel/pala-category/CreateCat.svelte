@@ -36,9 +36,9 @@
 
   const addCat = async () => {
     let data = {};
-    data.images = images;
+    data.images = (images || []).filter((i) => i?.image);
     values.map((v) => {
-      if (cat[v.key].value && v.key != "images") {
+      if (![undefined, null, ""].includes(cat[v.key].value) && v.key != "images") {
       data[v.key] = cat[v.key]?.value;}
     });
     let response = await RestService.addCat(data);
@@ -177,7 +177,7 @@
                 <div class="flex justify-end ">               
                   <button
                     on:click={() => deleteImage(index)}
-                    class="w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                    class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                     type="button"
                   >
                     SİL
@@ -198,7 +198,7 @@
           <div class="w-full lg:w-12/12 px-4 text-right mt-2">
             <button
               on:click={addCat}
-              disabled={!cat.name.isValid || cat.name.value == null}
+              disabled={!cat.name.isValid || cat.name.value == null || cat.order.value == null || cat.order.value === ""}
               class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
               type="button"
             >

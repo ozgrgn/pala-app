@@ -11,6 +11,7 @@
   import ToastService from "$services/toast";
   import { navigate, useParams } from "svelte-navigator";
   import { bind } from "svelte-simple-modal";
+  import { modal } from "$services/store";
   const deleteUnitApprove = (unitId) => {
     modal.set(
       bind(Alert, {
@@ -83,7 +84,7 @@
       ToastService.success("İşlem başarılı");
       navigate("/panel/units");
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -103,7 +104,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
         type="button"
         on:click={() => deleteUnitApprove($params.unitId)}
       >

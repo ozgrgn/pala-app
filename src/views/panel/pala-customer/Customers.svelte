@@ -47,29 +47,37 @@
   let totalDataCount = 0;
   let customerSearch;
 
-  let limit = params(location.search)["limit"]
-    ? params(location.search)["limit"]
-    : 20;
-  let skip = params(location.search)["skip"]
-    ? params(location.search)["skip"]
-    : 0;
+  // URL values are strings; "20" + "20" would page to "2020"
+  let limit = Number(params(location.search)["limit"]) || 20;
+  let skip = Number(params(location.search)["skip"]) || 0;
 
-  const getCustomers = async (search, sortValue) => {
+  // Paging buttons call this without args, so keep the current search and sort
+  const getCustomers = async (search = customerSearch, sort = sortValue) => {
     let response = await RestService.getCustomers(
       limit,
       skip,
       undefined,
       search,
-      sortValue
+      sort
     );
+    if (!response?.status) {
+      ToastService.error($TranslateApiMessage(response?.message));
+      return;
+    }
     customers = response["customers"];
-    console.log(customers, "customers");
     totalDataCount = response["count"];
   };
-  $: getCustomers(customerSearch, sortValue);
+  // A new search or sort starts from the first page
+  let lastFilter;
+  $: {
+    const key = `${customerSearch ?? ""}|${sortValue ?? ""}`;
+    if (lastFilter !== undefined && key !== lastFilter) skip = 0;
+    lastFilter = key;
+    getCustomers(customerSearch, sortValue);
+  }
   const deleteCustomer = async (customerId) => {
     let response = await RestService.deleteCustomer(customerId);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success($Translate("Successfully-deleted"));
       getCustomers();
     } else {
@@ -295,7 +303,7 @@
                     <button
                       on:click={() =>
                         deleteCustomerApprove(customer._id.toString())}
-                      class="bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                      class="pbtn-danger bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                       type="button"
                     >
                       {$Translate("Delete")}
@@ -357,7 +365,7 @@
             {/each}
           {/key}
           <button
-            onclick={ceilAndCalculate}
+            on:click={ceilAndCalculate}
             class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
             type="button"
           >

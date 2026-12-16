@@ -89,11 +89,11 @@
       transaction._id,
       editedTransaction
     );
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
       navigate("/panel/transactions");
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
@@ -101,8 +101,7 @@
     processing = true;
     let response = await RestService.getTransaction($params.transactionId);
 
-    if (response["status"]) {
-      console.log(response, "responseresponseresponse");
+    if (response?.status && response.transaction) {
       values.map((v) => {
         if (v.customValue) {
           response["transaction"][v.key] = {
@@ -120,29 +119,31 @@
       transaction = {
         ...response["transaction"],
       };
+      if (transaction.oldPhase && transaction.phase) {
+        transaction.oldPhase.value = transaction.phase.value;
+      }
       getMemberships();
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      processing = false;
+      ToastService.error($TranslateApiMessage(response?.message) || "Sipariş bulunamadı.");
     }
-    transaction.oldPhase.value = transaction.phase.value;
-    console.log(transaction, "transaction");
   };
 
   getTransaction();
 
   const getMemberships = async () => {
     let response = await RestService.getMemberships(undefined, undefined);
-    memberships = response["memberships"];
+    memberships = response?.["memberships"] || [];
     processing = false;
   };
 
   const deleteTransaction = async (transactionId) => {
     let response = await RestService.deleteTransaction(transactionId);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success("İşlem başarılı");
       navigate("/panel/transactions");
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
   const print = async () => {
@@ -240,7 +241,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 "
         type="button"
         on:click={() => deleteTransactionApprove($params.transactionId)}
       >
@@ -453,7 +454,7 @@
                     <td class="text-center">
                       <!-- <button
                         on:click={() => deleteSalesItem(index)}
-                        class="bg-red-600 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
+                        class="pbtn-danger bg-red-600 cursor text-white active:bg-bred-400 font-bold text-xs px-2 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 "
                         type="button"
                       >
                         <i class="bi bi-bag-dash-fill text-xl" />

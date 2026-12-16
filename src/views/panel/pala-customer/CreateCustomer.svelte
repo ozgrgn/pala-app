@@ -362,7 +362,7 @@
                   <div class="flex justify-end ">               
                     <button
                       on:click={() => deleteImage(index)}
-                      class="w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                      class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                       type="button"
                     >
                       SİL

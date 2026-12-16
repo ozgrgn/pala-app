@@ -68,6 +68,16 @@
     { key: "catalogActive", customValue: null },
   ];
 
+  // Return to the list with the same filters; skip unset ones
+  const backQuery = () => {
+    const q = params(location.search);
+    return new URLSearchParams(
+      ["limit", "skip", "isActive", "catalogActive", "cat"]
+        .map((k) => [k, q[k]])
+        .filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== "undefined" && v !== "null")
+    ).toString();
+  };
+
   const updateProduct = async () => {
     if (product.stockCount.value == null) {
       product.stockCount.value = 0;
@@ -81,17 +91,14 @@
         editedProduct[v.key] = product[v.key].value;
       }
     });
-    console.log(editedProduct, "editedProduct");
     let response = await RestService.updateProduct(product._id, editedProduct);
-    if (response["status"]) {
+    if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
       navigate(
-            `/panel/products?limit=${params(location.search)["limit"]}&skip=${
-              params(location.search)["skip"]
-            }&isActive=${params(location.search)["isActive"]}&catalogActive=${params(location.search)["catalogActive"]}&cat=${params(location.search)["cat"]}`
+            `/panel/products?${backQuery()}`
           );
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 
@@ -99,8 +106,7 @@
     processing = true;
     let response = await RestService.getProduct($editParams.productId);
 
-    if (response["status"]) {
-      console.log(response, "responseresponseresponse");
+    if (response?.status && response.product) {
       values.map((v) => {
         if (v.customValue) {
           response["product"][v.key] = {
@@ -117,29 +123,32 @@
       if (product.stockCount.value == 0) {
         product.stockCount.value = null;
       }
+      product.units = product.units || [];
+      product.prices = product.prices || [];
+      // Both need the loaded product, so they run after it arrives
       getMemberships();
+      getUnits();
     } else {
-      ToastService.error($TranslateApiMessage(response.message));
+      processing = false;
+      ToastService.error($TranslateApiMessage(response?.message) || "Ürün bulunamadı.");
     }
   };
 
   getProduct();
   const getCats = async () => {
     let response = await RestService.getCats(undefined, undefined);
-    cats = response["cats"];
-    console.log(cats, "cats");
+    cats = response?.["cats"];
   };
   getCats();
   const getBrands = async () => {
     let response = await RestService.getBrands(undefined, undefined);
-    brands = response["brands"];
-    console.log(brands, "brands");
+    brands = response?.["brands"];
   };
   getBrands();
 
   const getMemberships = async () => {
     let response = await RestService.getMemberships(undefined, undefined);
-    memberships = response["memberships"];
+    memberships = response?.["memberships"] || [];
     // Rebuild prices from the live price groups: one entry per group, current group name,
     // existing price kept. Drops prices of deleted groups and fixes stale names (e.g. "Bronz" -> "DE").
     product.prices = memberships.map((m) => ({
@@ -148,35 +157,29 @@
       price: product.prices.find((p) => p._id == m._id)?.price,
     }));
     processing = false;
-    console.log(product, "en son");
   };
 
   const getUnits = async () => {
     let response = await RestService.getUnits(undefined, undefined);
-    units = response["units"];
-    units.map((unit, index) => {
+    units = response?.["units"] || [];
+    units.forEach((unit) => {
       const result = product.units.find(({ _id }) => _id == unit._id);
       if (!result) {
         product.units.push({ _id: unit._id, name: unit.name });
       }
-
-      console.log(product.prices, "agaga");
     });
-    console.log(units, "units");
+    product = product;
   };
-  getUnits();
 
   const deleteProduct = async (productId) => {
     let response = await RestService.deleteProduct(productId);
     if (response["status"]) {
       ToastService.success("İşlem başarılı");
       navigate(
-            `/panel/products?limit=${params(location.search)["limit"]}&skip=${
-              params(location.search)["skip"]
-            }&isActive=${params(location.search)["isActive"]}&catalogActive=${params(location.search)["catalogActive"]}&cat=${params(location.search)["cat"]}`
+            `/panel/products?${backQuery()}`
           );
     } else {
-      ToastService.success("İşlem başarılı");
+      ToastService.error($TranslateApiMessage(response?.message));
     }
   };
 </script>
@@ -189,9 +192,7 @@
         type="button"
         on:click={() => {
           navigate(
-            `/panel/products?limit=${params(location.search)["limit"]}&skip=${
-              params(location.search)["skip"]
-            }&isActive=${params(location.search)["isActive"]}&catalogActive=${params(location.search)["catalogActive"]}&cat=${params(location.search)["cat"]}`
+            `/panel/products?${backQuery()}`
           );
         }}
       >
@@ -200,7 +201,7 @@
       </button>
 
       <button
-        class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
+        class="pbtn-danger bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
         type="button"
         on:click={() => deleteProductApprove($editParams.productId)}
       >
@@ -357,8 +358,8 @@
                   class="block text-blueGray-600 text-xs font-bold mb-2"
                   for="grid-name"
                 >
-                  Katalog Sol Açıklama Max: 20-{product.no.value.length
-                    ? product.no.value.length
+                  Katalog Sol Açıklama Max: 20-{product.no.value?.length
+                    ? product.no.value?.length
                     : 0}
                 </label>
                 <Input
@@ -375,8 +376,8 @@
                   class="block text-blueGray-600 text-xs font-bold mb-2"
                   for="grid-name"
                 >
-                  Katalog Sağ Açıklama Max: 20-{product.no.value.length
-                    ? product.no.value.length
+                  Katalog Sağ Açıklama Max: 20-{product.no.value?.length
+                    ? product.no.value?.length
                     : 0}
                 </label>
                 <Input
@@ -497,7 +498,7 @@
                       </div>
                       <button
                         on:click={() => deleteImage(index)}
-                        class="w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                        class="pbtn-danger w-14 bg-red-500 hover:bg-red-600 text-white font-bold text-xs my-2 ml-4 px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                         type="button"
                       >
                         SİL
@@ -520,7 +521,7 @@
             <div class="w-full lg:w-12/12 px-4 text-right mt-5">
               <button
                 on:click={() => updateProduct()}
-                disabled={!product.name}
+                disabled={!product?.name?.value}
                 class="bg-green-500 disabled:bg-red-300 text-white active:bg-bred-400 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1"
                 type="button"
               >

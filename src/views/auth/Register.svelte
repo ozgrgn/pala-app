@@ -48,7 +48,7 @@
       processing = false;
     } else {
       processing = false;
-      ToastService.error($TranslateApiMessage(customerResponse.message));
+      ToastService.error($TranslateApiMessage(customerResponse?.message));
     }
   };
 
@@ -61,7 +61,15 @@
       ToastService.error($Translate("register.companyRequired"));
       return;
     }
+    if (processing) return;
     processing = true;
+
+    // The account already exists from a previous try whose company step failed:
+    // only retry the company, a second signup would fail with "user exists"
+    if (userId) {
+      await companyRegister();
+      return;
+    }
 
     let registerResponse = await RestService.signup(
       companyId,
@@ -74,11 +82,13 @@
     if (registerResponse && registerResponse.status) {
       userId = registerResponse.userId;
       if (userId) {
-        companyRegister();
+        await companyRegister();
+      } else {
+        processing = false;
       }
     } else {
       processing = false;
-      ToastService.error($TranslateApiMessage(registerResponse.message));
+      ToastService.error($TranslateApiMessage(registerResponse?.message));
     }
   };
 
@@ -319,6 +329,7 @@
                 <div class="flex justify-start w-full mt-6">
                   <button
                     on:click|preventDefault={register}
+                    disabled={processing}
                     class="disabled:bg-blueGray-400 bg-red-500 text-white active:bg-blueGray-600 text-sm font-bold px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mb-1 w-fit"
                     type="button"
                   >

@@ -174,7 +174,7 @@
                     </button>
                     <button
                       on:click={() => deleteCatApprove(cat._id.toString())}
-                      class="bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
+                      class="pbtn-danger bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
                       type="button"
                     >
                       {$Translate("Delete")}
@@ -204,7 +204,6 @@
           />
 
           <button
-            onclick={ceilAndCalculate}
             class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
             type="button"
             on:click={() => {
@@ -231,7 +230,7 @@
           {/each}
 
           <button
-            onclick={ceilAndCalculate}
+            on:click={ceilAndCalculate}
             class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none"
             type="button"
           >

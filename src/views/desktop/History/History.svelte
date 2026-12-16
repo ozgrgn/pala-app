@@ -50,7 +50,7 @@
                 {transaction.no}
               </td>
               <td>
-                {transaction.customer.name}
+                {transaction.customer?.name ?? "-"}
               </td>
               <td>
                 {transaction.total} €
