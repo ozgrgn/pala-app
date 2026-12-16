@@ -201,7 +201,7 @@
   saveAndNewLabel={id ? "" : "Kaydet ve yeni ekle"}
   onSaveAndNew={id ? null : () => save(true)}
   onDelete={id ? remove : null}
-  deleteConfirm="Ürün silinecek; geçmiş siparişlerde adı kalır ama mağazadan ve katalogdan kalkar. Emin misin? (Satıştan kaldırmak için 'Mağazada görünsün'ü kapatman yeterli.)"
+  deleteConfirm="Ürün silinecek; geçmiş siparişlerde adı kalır ama mağazadan ve katalogdan kalkar. (Satıştan kaldırmak için 'Mağazada görünsün'ü kapatman yeterli.)"
 >
   <div slot="head" class="head-toggles">
     <Toggle bind:checked={form.isActive} label="Mağazada görünsün" hint="Kapalıysa yalnız panelde durur" />

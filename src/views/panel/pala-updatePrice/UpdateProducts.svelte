@@ -1,352 +1,369 @@
 <script>
-  import Alert from "$components/Alert.svelte";
-  import ImageArray from "$components/Form/ImageArray.svelte";
-  import Input from "$components/Form/Input.svelte";
-  import NumberInput from "$components/Form/NumberInput.svelte";
-  import Select from "$components/Form/Select.svelte";
-  import Textarea from "$components/Form/Textarea.svelte";
-  import TextEditor from "$components/Form/TextEditor.svelte";
-  import Switch from "$components/Switch.svelte";
-  import { Translate, TranslateApiMessage } from "$services/language";
-  import RestService from "$services/rest.js";
+  // Bulk price update: target group price = reference group price + percent.
+  // The preview updates live; only products whose price changes are sent.
+  import RestService from "$services/rest";
   import ToastService from "$services/toast";
-  import { navigate, useParams } from "svelte-navigator";
-  import { bind } from "svelte-simple-modal";
-  import { modal, panelDrawer } from "$services/store";
-  import { onMount } from "svelte";
-  import PasswordInput from "../../../components/Form/PasswordInput.svelte";
+  import { TranslateApiMessage } from "$services/language";
+  import FormPage from "$components/Panel/FormPage.svelte";
+  import Section from "$components/Panel/Section.svelte";
+  import Field from "$components/Panel/Field.svelte";
+  import SearchBox from "$components/Panel/SearchBox.svelte";
+  import Segments from "$components/Panel/Segments.svelte";
+  import { askConfirm } from "$components/Panel/confirm.js";
+  import { matches } from "$components/Panel/listUtils.js";
+  import { toNumber } from "$components/Panel/num.js";
 
-  let products;
-  let basePriceId;
-  let targetPriceId;
-  let newPrices;
-  let percent = 0;
-  let _memberships = [];
-  let pass
-  onMount(() => {
-    setTimeout(() => {
-      panelDrawer.set(false);
-    }, 50);
-  });
-  const sendApprove = () => {
-    modal.set(
-      bind(Alert, {
-        message: `${
-          memberships.find((item) => item._id == targetPriceId).name
-        } fiyat grubundaki fiyatlar,${
-          memberships.find((item) => item._id == basePriceId).name
-        } fiyatlarına %${percent} eklenmiş haliyle değişecek. Onaylıyor musunuz?`,
-        answer: (message) => {
-          if (message) {
-            send();
-          }
-          modal.set(null);
-        },
-      })
+  let products = [];
+  let memberships = [];
+  let cats = [];
+  let loading = true;
+  let saving = false;
+
+  let baseId = "";
+  let targetId = "";
+  let percentText = "0";
+  let catId = "";
+  let search = "";
+  let view = "changed";
+
+  const load = async () => {
+    loading = true;
+    const [p, m, c] = await Promise.all([
+      RestService.getProducts(5000, 0),
+      RestService.getMemberships(),
+      RestService.getCats(500, 0),
+    ]);
+    if (!p?.status) ToastService.error($TranslateApiMessage(p?.message));
+    products = p?.products || [];
+    memberships = m?.memberships || [];
+    cats = c?.cats || [];
+    loading = false;
+  };
+  load();
+
+  const priceIn = (product, groupId) => {
+    const v = Number((product.prices || []).find((x) => x._id == groupId)?.price);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const money = (n) => (n === null ? "—" : n.toFixed(2).replace(".", ",") + " €");
+  const nameOf = (id) => memberships.find((m) => m._id == id)?.name || "";
+
+  $: percent = toNumber(percentText);
+  $: percentOk = percent !== null && Number.isFinite(percent) && percent > -100;
+  $: example = percentOk ? round2(100 * (1 + percent / 100)) : null;
+
+  // One row per product in scope, with its current and proposed target price
+  $: rows =
+    baseId && targetId && percentOk
+      ? products
+          .filter((p) => !catId || (p.cat?._id || p.cat) == catId)
+          .map((p) => {
+            const base = priceIn(p, baseId);
+            const current = priceIn(p, targetId);
+            const next = base === null ? null : round2(base * (1 + percent / 100));
+            return {
+              p,
+              base,
+              current,
+              next,
+              skipped: base === null,
+              changed: base !== null && next !== current,
+            };
+          })
+      : [];
+  $: changed = rows.filter((r) => r.changed);
+  $: skipped = rows.filter((r) => r.skipped);
+  $: shown = rows.filter(
+    (r) =>
+      (view === "all" || (view === "changed" ? r.changed : r.skipped)) &&
+      matches(search, r.p.no, r.p.name)
+  );
+
+  $: missing = [
+    !baseId && "Referans grup",
+    !targetId && "Değişecek grup",
+    !percentOk && "Geçerli bir yüzde",
+  ].filter(Boolean);
+  $: idle = !missing.length && !loading && !changed.length ? "Değişecek fiyat yok" : "";
+
+  $: if (baseId && baseId === targetId) targetId = "";
+
+  const save = () => {
+    const scope = catId ? ` (${cats.find((c) => c._id == catId)?.name} kategorisi)` : "";
+    askConfirm(
+      `${nameOf(targetId)} grubunda ${changed.length} ürünün fiyatı${scope}, ${nameOf(baseId)} fiyatlarının ` +
+        `${percent >= 0 ? "%" + percent + " fazlası" : "%" + Math.abs(percent) + " eksiği"} olacak. Mağazada hemen geçerli olur.`,
+      send,
+      { title: "Fiyatlar değişsin mi?", confirmLabel: "Fiyatları kaydet" }
     );
   };
-  $: if (targetPriceId) {
-    getProducts();
-  }
-  const getProducts = async () => {
-    let response = await RestService.getProducts();
-    if (response && response["status"]) {
-      products = response["products"];
-    } else ToastService.error($TranslateApiMessage(response?.message));
-  };
-  let sending = false;
-  let skipped = [];
+
   const send = async () => {
-    if (sending) return;
-    sending = true;
-    // Only ids and prices go to the server; other fields stay as they are in the DB
-    const payload = products.map((p) => ({ _id: p._id, prices: p.prices }));
-    const response = await RestService.updatePrices(payload);
-    sending = false;
-    if (response?.status) {
-      ToastService.success($Translate("Successfully-completed"));
-      newPrices = false;
-      getProducts();
-    } else {
-      ToastService.error($TranslateApiMessage(response?.message));
-    }
-  };
-
-  const updatePrices = async () => {
-    const pct = Number(percent);
-    if (!Number.isFinite(pct)) {
-      ToastService.error("Geçerli bir yüzde girin.");
-      return;
-    }
-    const target = memberships.find((m) => m._id == targetPriceId);
-    skipped = [];
-    products.forEach((product, i) => {
-      product.prices = product.prices || [];
-      const base = Number(product.prices.find((p) => p._id == basePriceId)?.price);
-      // No base price: leave this product's target price untouched
-      if (!Number.isFinite(base) || base <= 0) {
-        skipped.push(product.no || product.name);
-        return;
-      }
-      let entry = product.prices.find((p) => p._id == targetPriceId);
-      if (!entry) {
-        entry = { name: target?.name, _id: targetPriceId };
-        product.prices.push(entry);
-      }
-      entry.price = Math.round(base * (1 + pct / 100) * 100) / 100;
-      products[i] = product;
+    if (saving) return;
+    saving = true;
+    const target = memberships.find((m) => m._id == targetId);
+    // Only ids and the full price list of changed products go to the server
+    const payload = changed.map(({ p, next }) => {
+      const prices = (p.prices || []).map((x) => ({ ...x }));
+      const entry = prices.find((x) => x._id == targetId);
+      if (entry) entry.price = next;
+      else prices.push({ _id: targetId, name: target?.name, price: next });
+      return { _id: p._id, prices };
     });
-    newPrices = true;
-    if (skipped.length) {
-      ToastService.error(
-        `${skipped.length} üründe referans fiyat yok, bu ürünlerin fiyatı değiştirilmedi.`
-      );
-    }
+    const res = await RestService.updatePrices(payload);
+    saving = false;
+    if (res?.status) {
+      ToastService.success(`${payload.length} ürünün fiyatı güncellendi`);
+      await load();
+    } else ToastService.error($TranslateApiMessage(res?.message));
   };
-  let memberships;
-  const getMemberships = async () => {
-    let response = await RestService.getMemberships();
-    memberships = response?.["memberships"] || [];
-    memberships.forEach((membership) => {
-      membership.price = 0;
-    });
-  };
-
-  getMemberships();
-  $: if (basePriceId) {
-    _memberships = (memberships || []).filter((item) => item._id != basePriceId);
-  }
-  // const tmp = async () => {
-  //   let response = await RestService.tmp();
-  // }
-  // tmp()
 </script>
-{#if pass && pass=="1453"}
-<div class="flex flex-wrap mt-4 h-screen relative">
-  <div class="w-full mb-12 px-2 lg:px-4">
-    <button
-      class="bg-white text-blue-600 hover:text-red-700 mb-2 border rounded font-bold text-xs px-4 py-2 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1"
-      type="button"
-      on:click={() => {
-        navigate("/panel/cats");
-      }}
-    >
-      <i class="fa fa-arrow-left" />
-      {$Translate("Back")}
-    </button>
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-gray-100"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="text-center flex justify-between">
-          <h3 class="font-semibold text-lg text-blueGray-700">
-            Toplu Fiyat Güncelle
-          </h3>
+
+<FormPage
+  title="Toplu fiyat girişi"
+  subtitle="Bir fiyat grubunun fiyatlarını, başka bir grubun fiyatlarına yüzde ekleyerek ya da düşerek hesaplar"
+  {missing}
+  {idle}
+  {saving}
+  {loading}
+  saveLabel={changed.length ? `${changed.length} ürünün fiyatını kaydet` : "Kaydet"}
+  onSave={save}
+>
+  <Section step="1" title="Hesap" hint="Değişecek grubun fiyatı = referans grubun fiyatı + yüzde">
+    <div class="pf-grid">
+      <Field label="Referans grup" required span="span-4">
+        <select class="pf-input" bind:value={baseId}>
+          <option value="">Seçin…</option>
+          {#each memberships as m}<option value={m._id}>{m.name}</option>{/each}
+        </select>
+      </Field>
+      <Field label="Değişecek grup" required span="span-4">
+        <select class="pf-input" bind:value={targetId} disabled={!baseId}>
+          <option value="">{baseId ? "Seçin…" : "Önce referans grubu seçin"}</option>
+          {#each memberships.filter((m) => m._id != baseId) as m}<option value={m._id}>{m.name}</option>{/each}
+        </select>
+      </Field>
+      <Field
+        label="Yüzde"
+        required
+        span="span-4"
+        hint={example !== null ? `Örnek: 100 € → ${money(example)}. İndirim için eksi yazın (-5).` : "Örn. 12 ya da -5"}
+      >
+        <div class="pct">
+          <input class="pf-input" class:invalid={!percentOk} inputmode="decimal" bind:value={percentText} />
+          <span>%</span>
+        </div>
+      </Field>
+      <Field
+        label="Hangi ürünler"
+        span="span-6"
+        hint="Kategori seçerseniz yalnız o kategorideki ürünlerin fiyatı değişir"
+      >
+        <select class="pf-input" bind:value={catId}>
+          <option value="">Tüm ürünler</option>
+          {#each cats as c}<option value={c._id}>{c.name}</option>{/each}
+        </select>
+      </Field>
+    </div>
+  </Section>
+
+  <Section step="2" title="Önizleme" hint="Kaydedene kadar hiçbir fiyat değişmez">
+    {#if !baseId || !targetId || !percentOk}
+      <p class="empty">Grupları ve yüzdeyi seçince yeni fiyatlar burada görünür.</p>
+    {:else}
+      <div class="sum">
+        <div><b>{changed.length}</b><span>ürünün fiyatı değişecek</span></div>
+        <div><b>{rows.length - changed.length - skipped.length}</b><span>zaten bu fiyatta</span></div>
+        <div class:warn={skipped.length}>
+          <b>{skipped.length}</b><span>üründe {nameOf(baseId)} fiyatı yok, atlanacak</span>
         </div>
       </div>
-      <div class="flex-auto px-4 lg:px-10 py-10 pt-0">
-        <div class="flex flex-wrap my-4">
-          <div class="w-full lg:w-4/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Referans Fiyat Grubu
-              </label>
-              {#if memberships}
-                <Select
-                  bind:value={basePriceId}
-                  title="Referans Fiyat Grubunu Seçin"
-                  values={memberships}
-                  valuesKey={"_id"}
-                  valuesTitleKey={"name"}
-                  customClass={"w-full bg-slate-200 h-10"}
-                  disabled={newPrices}
-                />
-              {/if}
-            </div>
-          </div>
-          <div class="w-full lg:w-4/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Değişecek Fiyat Grubu
-              </label>
-              {#if memberships}
-                <Select
-                  bind:value={targetPriceId}
-                  title="Değişecek Fiyat Grubunu Seçin"
-                  values={_memberships}
-                  valuesKey={"_id"}
-                  valuesTitleKey={"name"}
-                  customClass={"w-full bg-slate-200 h-10"}
-                  disabled={newPrices}
-                />
-              {/if}
-            </div>
-          </div>
-          <div class="w-full lg:w-2/12 px-4">
-            <div class="relative w-full mb-3">
-              <label
-                class="block text-blueGray-600 text-xs font-bold mb-2"
-                for="grid-name"
-              >
-                Değişim <span class="font-normal italic"></span>
-              </label>
-              {#if memberships}
-                <NumberInput
-                  bind:value={percent}
-                  customClass="appearance-none h-10"
-                  required={false}
-                  disabled={newPrices}
-                />
-                <div class="absolute top-[2rem] right-2">%</div>
-              {/if}
-            </div>
-          </div>
-          <div class="w-full lg:w-2/12 px-4">
-            <div class="relative w-full mb-3 py-6">
-              {#if memberships}
-                {#if !newPrices}
-                  <button
-                    on:click={() => {
-                      updatePrices();
-                    }}
-                    class="bg-orange-500 disabled:bg-red-300 h-9 text-white active:bg-bred-400 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1"
-                    disabled={!basePriceId || !targetPriceId}
-                  >
-                    Fiyatları Güncelle
-                  </button>
-                {:else}
-                  <button
-                    on:click={() => {
-                      sendApprove();
-                    }}
-                    class="bg-green-500 disabled:bg-red-300 h-9 text-white active:bg-bred-400 font-bold text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1"
-                    disabled={sending}
-                  >
-                    {sending ? "Kaydediliyor..." : "Tümünü Değiştir"}
-                  </button>
-                {/if}
-              {/if}
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-wrap my-4">
-          {#if products && basePriceId && targetPriceId}
-            <table class=" items-center w-full bg-white border-collapse">
-              <thead>
-                <tr>
-                  <th
-                    class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold
-                bg-blueGray-50 text-blueGray-500 border-blueGray-100"
-                  >
-                    Resim
-                  </th>
-                  <th
-                    class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold
-                  bg-blueGray-50 text-blueGray-500 border-blueGray-100"
-                  >
-                    No
-                  </th>
-                  <th
-                    class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold
-                bg-blueGray-50 text-blueGray-500 border-blueGray-100"
-                  >
-                    {memberships.find(
-                      (membership) => membership._id == basePriceId
-                    ).name}</th
-                  >
-                  <th
-                    class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold
-              bg-blueGray-50 text-blueGray-500 border-blueGray-100"
-                  >
-                    {memberships.find(
-                      (membership) => membership._id == targetPriceId
-                    ).name}</th
-                  >
-                </tr>
-              </thead>
-              {#each products as product}
-                <tr class="">
-                  <td
-                    class="border-t-0 border px-2 flex justify-center align-middle border-l-0 border-r-0 text-xs whitespace-nowrap text-center font-medium"
-                  >
-                    {#if product.images[0]?.image}
-                      <img
-                        class="w-10 h-16 object-contain"
-                        src={product.images[0]?.image}
-                        alt=""
-                      />
+
+      <div class="tools">
+        <SearchBox bind:value={search} placeholder="Ürün no ya da adı" />
+        <Segments
+          bind:value={view}
+          options={[
+            { label: "Değişecekler", value: "changed", count: changed.length },
+            { label: "Atlananlar", value: "skipped", count: skipped.length },
+            { label: "Tümü", value: "all", count: rows.length },
+          ]}
+        />
+      </div>
+
+      {#if shown.length}
+        <div class="tbl">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th><th>Ürün</th>
+                <th class="r">{nameOf(baseId)}</th>
+                <th class="r">{nameOf(targetId)} şimdi</th>
+                <th class="r">{nameOf(targetId)} yeni</th>
+                <th class="r">Fark</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each shown.slice(0, 500) as r (r.p._id)}
+                <tr class:skip={r.skipped}>
+                  <td class="mono strong">{r.p.no}</td>
+                  <td>
+                    {r.p.name}
+                    {#if !r.p.isActive}<span class="tag">Gizli</span>{/if}
+                  </td>
+                  <td class="r mono">{money(r.base)}</td>
+                  <td class="r mono muted">{money(r.current)}</td>
+                  <td class="r mono strong">{r.skipped ? "—" : money(r.next)}</td>
+                  <td class="r mono">
+                    {#if r.changed && r.current !== null}
+                      <span class={r.next > r.current ? "up" : "down"}>
+                        {r.next > r.current ? "+" : ""}{(r.next - r.current).toFixed(2).replace(".", ",")}
+                      </span>
+                    {:else if r.changed}
+                      <span class="new">yeni</span>
                     {:else}
-                      <div class="h-16 flex justify-center items-center">-</div>
+                      <span class="muted">—</span>
                     {/if}
                   </td>
-                  <td
-                    class="border-t-0 border px-2 align-middle text-xs whitespace-nowrap text-center font-medium {product?.isActive ==
-                    false
-                      ? 'text-red-500'
-                      : 'text-green-700 '}">{product.no}</td
-                  >
-
-                  <td
-                    class="border-t-0 border px-2 align-middle border text-xs whitespace-nowrap text-center font-semibold"
-                  >
-                    {product.prices?.find((price) => price._id == basePriceId)
-                      ?.price
-                      ? product.prices?.find((price) => price._id == basePriceId)
-                          ?.price
-                      : "-"}
-                    {product.prices?.find((price) => price._id == basePriceId)
-                      ?.price
-                      ? "€"
-                      : ""}</td
-                  >
-                  <td
-                    class="border-t-0 border px-2 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap text-center font-semibold"
-                  >
-                    {product.prices.find((price) => price._id == targetPriceId)
-                      ?.price
-                      ? product.prices.find(
-                          (price) => price._id == targetPriceId
-                        ).price
-                      : "-"}
-                    {product.prices.find((price) => price._id == targetPriceId)
-                      ?.price
-                      ? "€"
-                      : ""}</td
-                  >
-                </tr>{/each}
-            </table>
-          {/if}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-{:else}
-<div class="flex-auto px-4 lg:px-10 py-10 pt-0">
-  <div class="flex flex-wrap my-4">
-<div class="relative w-full mb-3">
-  <label
-    class="block  text-blueGray-600 text-xs font-bold mb-2"
-    for="grid-password"
-  >
-    {$Translate("Password")}
-  </label>
+        {#if shown.length > 500}
+          <p class="empty">İlk 500 satır gösteriliyor; kaydetme hepsini kapsar.</p>
+        {/if}
+      {:else}
+        <p class="empty">Bu görünümde ürün yok.</p>
+      {/if}
+    {/if}
+  </Section>
+</FormPage>
 
-  <Input
-    bind:value={pass}
-    name={"password"}
-
-    placeholder={$Translate("Your-password")}
-    required={true}
-    autocomplete={"new-password"}
-  />
-</div>
-  </div>
-</div>
-{/if}
+<style>
+  .pct {
+    position: relative;
+  }
+  .pct span {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9a928c;
+    font-weight: 700;
+  }
+  .empty {
+    padding: 18px 0;
+    color: #7a726d;
+    font-size: 13.5px;
+  }
+  .sum {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sum div {
+    border: 1px solid #ece9e4;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .sum b {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1c1a19;
+  }
+  .sum span {
+    font-size: 12.5px;
+    color: #7a726d;
+  }
+  .sum .warn {
+    border-color: #f3d9b1;
+    background: #fffaf2;
+  }
+  .sum .warn b {
+    color: #9a5b00;
+  }
+  .tools {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .tbl {
+    border: 1px solid #ece9e4;
+    border-radius: 12px;
+    overflow: auto;
+    max-height: 560px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: #faf9f7;
+    color: #7a726d;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 9px 12px;
+    white-space: nowrap;
+    border-bottom: 1px solid #ece9e4;
+  }
+  td {
+    padding: 9px 12px;
+    border-top: 1px solid #f1eee9;
+    color: #2b2725;
+  }
+  tr.skip td {
+    color: #a49c96;
+  }
+  .r {
+    text-align: right;
+  }
+  .mono {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .strong {
+    font-weight: 700;
+  }
+  .muted {
+    color: #9a928c;
+  }
+  .tag {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #f3f0ec;
+    color: #7a726d;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .up {
+    color: #1e7a45;
+    font-weight: 700;
+  }
+  .down {
+    color: #a3141b;
+    font-weight: 700;
+  }
+  .new {
+    color: #1d4f91;
+    font-weight: 700;
+  }
+  @media (max-width: 700px) {
+    .sum {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

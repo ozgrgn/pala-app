@@ -105,7 +105,7 @@
   saveLabel="Değişiklikleri kaydet"
   onSave={save}
   onDelete={remove}
-  deleteConfirm="Kullanıcı silinecek; bu hesapla artık giriş yapılamaz. Emin misin?"
+  deleteConfirm="Kullanıcı silinecek; bu hesapla artık giriş yapılamaz."
 >
   <div slot="head">
     <Toggle

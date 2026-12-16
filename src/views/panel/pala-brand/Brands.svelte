@@ -6,7 +6,7 @@
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { matches, statusOptions } from "$components/Panel/listUtils.js";
 
   let items = [];
@@ -25,7 +25,7 @@
 
   const edit = (x) => navigate(`/panel/update-brand/${x._id}`);
   const remove = (x) =>
-    askConfirm(`"${x.name}" markası silinecek. Emin misin?`, async () => {
+    askDelete(`"${x.name}" markası silinecek.`, async () => {
       const res = await RestService.deleteBrand(x._id);
       if (res?.status) {
         ToastService.success("Marka silindi");

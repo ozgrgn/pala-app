@@ -99,7 +99,7 @@
   saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
   onDelete={id ? remove : null}
-  deleteConfirm="Yönetici silinecek; bu kişi panele giremez. Emin misin?"
+  deleteConfirm="Yönetici silinecek; bu kişi panele giremez."
 >
   <Section step="1" title="Kişi">
     <div class="pf-grid">

@@ -2,9 +2,7 @@
   // Shared shell for the panel "add" pages: back link, title, sections in the
   // default slot and a sticky footer that says what is still missing.
   import { navigate } from "svelte-navigator";
-  import { bind } from "svelte-simple-modal";
-  import Alert from "$components/Alert.svelte";
-  import { modal } from "$services/store";
+  import { askDelete } from "./confirm.js";
 
   export let title = "";
   export let subtitle = "";
@@ -21,22 +19,11 @@
   // Edit mode: shows a delete action (after a confirm) and a loading state
   export let onDelete = null;
   export let deleteLabel = "Sil";
-  export let deleteConfirm = "Bu kayıt silinecek. Emin misin?";
+  export let deleteConfirm = "Bu kayıt silinecek.";
   export let loading = false;
   // Neutral footer text that also keeps Save disabled, e.g. "Değişiklik yok"
   export let idle = "";
   export let notFound = false;
-
-  const askDelete = () =>
-    modal.set(
-      bind(Alert, {
-        message: deleteConfirm,
-        answer: (yes) => {
-          modal.set(null);
-          if (yes) onDelete();
-        },
-      })
-    );
 
   $: blocked = saving || missing.length > 0 || !!idle;
 </script>
@@ -72,7 +59,7 @@
 
     <footer class="fp-foot">
       {#if onDelete && !loading && !notFound}
-        <button type="button" class="fp-btn danger" disabled={saving} on:click={askDelete}>
+        <button type="button" class="fp-btn danger" disabled={saving} on:click={() => askDelete(deleteConfirm, onDelete)}>
           <i class="bi bi-trash3" />
           {deleteLabel}
         </button>

@@ -6,7 +6,7 @@
   import moment from "moment";
   import ListPage from "$components/Panel/ListPage.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { readUrl, writeUrl } from "$components/Panel/listUtils.js";
   import { PHASES, phaseOf } from "$components/Panel/phases.js";
 
@@ -45,7 +45,7 @@
 
   const open = (x) => navigate(`/panel/update-transaction/${x._id}`);
   const remove = (x) =>
-    askConfirm(`${x.no || ""} numaralı sipariş silinecek. Bu geri alınamaz. Emin misin?`, async () => {
+    askDelete(`${x.no || ""} numaralı sipariş silinecek. Bu geri alınamaz.`, async () => {
       const res = await RestService.deleteTransaction(x._id);
       if (res?.status) {
         ToastService.success("Sipariş silindi");

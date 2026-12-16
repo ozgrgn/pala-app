@@ -6,7 +6,7 @@
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { matches, statusOptions } from "$components/Panel/listUtils.js";
 
   let items = [];
@@ -25,8 +25,8 @@
 
   const edit = (x) => navigate(`/panel/update-membership/${x._id}`);
   const remove = (x) =>
-    askConfirm(
-      `"${x.name}" fiyat grubu silinecek. Emin misin?`,
+    askDelete(
+      `"${x.name}" fiyat grubu silinecek.`,
       async () => {
         const res = await RestService.deleteMembership(x._id);
         if (res?.status) {

@@ -5,7 +5,7 @@
   import ToastService from "$services/toast";
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { matches } from "$components/Panel/listUtils.js";
   import { admin as me } from "$services/store";
 
@@ -25,7 +25,7 @@
   const isMe = (x) => !!$me?.email && x.email === $me.email;
   const edit = (x) => navigate(`/panel/update-admin/${x._id}`);
   const remove = (x) =>
-    askConfirm(`${x.fullName} adlı yöneticinin panel erişimi silinecek. Emin misin?`, async () => {
+    askDelete(`${x.fullName} adlı yöneticinin panel erişimi silinecek.`, async () => {
       const res = await RestService.deleteAdmin(x._id);
       if (res?.status) {
         ToastService.success("Yönetici silindi");

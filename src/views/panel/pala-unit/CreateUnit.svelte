@@ -71,7 +71,7 @@
   saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
   onDelete={id ? remove : null}
-  deleteConfirm="Birim silinecek. Ürünlerdeki bu birim adetleri artık gösterilmez. Emin misin?"
+  deleteConfirm="Birim silinecek. Ürünlerdeki bu birim adetleri artık gösterilmez."
 >
   <div slot="head"><Toggle bind:checked={form.isActive} label="Aktif" hint="Ürünlerde seçilebilir" /></div>
 

@@ -5,7 +5,7 @@
   import ToastService from "$services/toast";
   import ListPage from "$components/Panel/ListPage.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
 
   // Stored values stay as they were ("Giriş" / "Çıkış"), shown as on the form
   const PLACES = { Giriş: "Giriş", Çıkış: "Son" };
@@ -30,7 +30,7 @@
 
   const edit = (x) => navigate(`/panel/update-catalogImage/${x._id}`);
   const remove = (x) =>
-    askConfirm("Bu katalog sayfası silinecek. Emin misin?", async () => {
+    askDelete("Bu katalog sayfası silinecek.", async () => {
       const res = await RestService.deleteCatalogImage(x._id);
       if (res?.status) {
         ToastService.success("Katalog resmi silindi");

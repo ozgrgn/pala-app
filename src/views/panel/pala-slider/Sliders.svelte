@@ -5,7 +5,7 @@
   import ToastService from "$services/toast";
   import ListPage from "$components/Panel/ListPage.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { statusOptions } from "$components/Panel/listUtils.js";
 
   let items = [];
@@ -24,7 +24,7 @@
 
   const edit = (x) => navigate(`/panel/update-slider/${x._id}`);
   const remove = (x) =>
-    askConfirm("Bu slider görseli silinecek. Emin misin?", async () => {
+    askDelete("Bu slider görseli silinecek.", async () => {
       const res = await RestService.deleteSlider(x._id);
       if (res?.status) {
         ToastService.success("Slider silindi");

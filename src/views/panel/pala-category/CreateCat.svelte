@@ -97,7 +97,7 @@
   saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
   onDelete={id ? remove : null}
-  deleteConfirm="Kategori silinecek. Bu kategoride ürün varsa silinmez. Emin misin?"
+  deleteConfirm="Kategori silinecek. Bu kategoride ürün varsa silinmez."
 >
   <div slot="head"><Toggle bind:checked={form.isActive} label="Aktif" hint="Mağazada ve katalogda görünür" /></div>
 

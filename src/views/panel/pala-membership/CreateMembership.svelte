@@ -70,7 +70,7 @@
   saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
   onDelete={id ? remove : null}
-  deleteConfirm="Fiyat grubu silinecek. Bu gruba bağlı müşteri varsa silinmez. Emin misin?"
+  deleteConfirm="Fiyat grubu silinecek. Bu gruba bağlı müşteri varsa silinmez."
 >
   <div slot="head"><Toggle bind:checked={form.isActive} label="Aktif" hint="Müşterilere atanabilir" /></div>
 

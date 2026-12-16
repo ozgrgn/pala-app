@@ -35,52 +35,143 @@
   };
 </script>
 
-<div class="p-4 text-sm">
-  <h3 class="text-lg font-bold mb-3">Müşteriyi onayla</h3>
+<div class="ap">
+  <div class="ic"><i class="bi bi-shop-window" /></div>
+  <h3>Firmayı onayla</h3>
 
-  <dl class="grid grid-cols-3 gap-y-1 mb-4">
-    <dt class="text-blueGray-500">Firma</dt>
-    <dd class="col-span-2 font-semibold">{customer.name}</dd>
-    <dt class="text-blueGray-500">Kullanıcı</dt>
-    <dd class="col-span-2">{customer.user?.fullName || "-"} · {customer.user?.email || "-"}</dd>
-    <dt class="text-blueGray-500">Ülke / şehir</dt>
-    <dd class="col-span-2 uppercase">{customer.country || "-"} · {customer.city || "-"}</dd>
+  <dl>
+    <dt>Firma</dt>
+    <dd class="strong">{customer.name}</dd>
+    <dt>Kullanıcı</dt>
+    <dd>{customer.user?.fullName || "—"}<span>{customer.user?.email || ""}</span></dd>
+    <dt>Ülke / şehir</dt>
+    <dd>{(customer.country || "—").toUpperCase()} · {customer.city || "—"}</dd>
   </dl>
 
   {#if !customer.user}
-    <p class="text-red-600 mb-4">Bu firmaya bağlı bir kullanıcı yok; onaylanamaz.</p>
+    <p class="err"><i class="bi bi-exclamation-circle" /> Bu firmaya bağlı bir kullanıcı yok; onaylanamaz.</p>
   {:else}
-    <label for="approve-membership" class="block font-semibold mb-1">Fiyat grubu</label>
-    <select
-      id="approve-membership"
-      bind:value={membership}
-      class="w-full border rounded px-2 py-2 mb-2"
-    >
+    <label for="approve-membership">Fiyat grubu</label>
+    <select id="approve-membership" bind:value={membership}>
       <option value={null} disabled>Fiyat grubu seçin</option>
       {#each memberships as m}
         <option value={m._id}>{m.name}</option>
       {/each}
     </select>
-    <p class="text-blueGray-500 mb-4">
+    <p class="hint">
       Onaylayınca firma ve kullanıcı birlikte aktif olur, fiyat grubu atanır ve müşteriye bilgi maili gider.
     </p>
   {/if}
 
-  <div class="flex justify-end gap-2">
-    <button
-      type="button"
-      class="bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-4 py-2 rounded"
-      on:click={() => onCancel()}
-    >
-      İptal
-    </button>
-    <button
-      type="button"
-      class="bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white font-bold text-xs px-4 py-2 rounded"
-      disabled={processing || !customer.user}
-      on:click={() => approve()}
-    >
+  <div class="acts">
+    <button type="button" class="ghost" on:click={() => onCancel()}>Vazgeç</button>
+    <button type="button" class="primary" disabled={processing || !customer.user || !membership} on:click={() => approve()}>
       {processing ? "Onaylanıyor…" : "Onayla"}
     </button>
   </div>
 </div>
+
+<style>
+  .ap {
+    padding: 6px 4px 2px;
+    font-size: 14px;
+  }
+  .ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e7f5ec;
+    color: #1e7a45;
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1c1a19;
+    margin-bottom: 12px;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px 12px;
+    padding: 12px 14px;
+    border: 1px solid #ece9e4;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  dt {
+    color: #9a928c;
+    font-size: 13px;
+  }
+  dd {
+    color: #2b2725;
+  }
+  dd span {
+    display: block;
+    font-size: 12.5px;
+    color: #9a928c;
+  }
+  .strong {
+    font-weight: 700;
+  }
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #4a4441;
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  select:focus {
+    outline: none;
+    border-color: #bc0d0d;
+    box-shadow: 0 0 0 3px rgba(188, 13, 13, 0.12);
+  }
+  .hint {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: #7a726d;
+    line-height: 1.5;
+  }
+  .err {
+    color: #a3141b;
+    background: #fbeaea;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  button {
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ghost {
+    background: #fff;
+    border: 1px solid #ddd8d1;
+    color: #1c1a19;
+  }
+  .primary {
+    background: #bc0d0d;
+    color: #fff;
+  }
+  .primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>

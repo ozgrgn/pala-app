@@ -6,7 +6,7 @@
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { matches, statusOptions } from "$components/Panel/listUtils.js";
 
   // "Adet" is the base unit every price is counted in; it cannot be changed
@@ -29,7 +29,7 @@
   const locked = (x) => x._id === PIECE_UNIT_ID;
   const edit = (x) => !locked(x) && navigate(`/panel/update-unit/${x._id}`);
   const remove = (x) =>
-    askConfirm(`"${x.name}" birimi silinecek. Emin misin?`, async () => {
+    askDelete(`"${x.name}" birimi silinecek.`, async () => {
       const res = await RestService.deleteUnit(x._id);
       if (res?.status) {
         ToastService.success("Birim silindi");

@@ -84,7 +84,7 @@
   saveLabel={id ? "Değişiklikleri kaydet" : "Kaydet"}
   onSave={save}
   onDelete={id ? remove : null}
-  deleteConfirm="Bu katalog sayfası silinecek. Emin misin?"
+  deleteConfirm="Bu katalog sayfası silinecek."
 >
   <Section step="1" title="Resim">
     <ImageUploader bind:images max={1} bind:busy={uploading} />

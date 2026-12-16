@@ -82,7 +82,7 @@
   onSave={save}
   onDelete={remove}
   deleteLabel="Siparişi sil"
-  deleteConfirm="Sipariş kalıcı olarak silinecek. Vazgeçilen siparişler için durumu 'İptal' yapmak daha güvenli. Emin misin?"
+  deleteConfirm="Sipariş kalıcı olarak silinecek. Vazgeçilen siparişler için durumu 'İptal' yapmak daha güvenli."
 >
   <div slot="head" class="head">
     {#if current}<span class="pill {current.tone}">{current.name}</span>{/if}

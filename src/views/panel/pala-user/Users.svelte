@@ -6,7 +6,7 @@
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { readUrl, writeUrl } from "$components/Panel/listUtils.js";
 
   const DEFAULTS = { q: "", isActive: undefined, limit: 20, skip: 0 };
@@ -44,8 +44,8 @@
 
   const edit = (x) => navigate(`/panel/update-user/${x._id}`);
   const remove = (x) =>
-    askConfirm(
-      `${x.fullName} (${x.email}) kullanıcısı silinecek; mağazaya bir daha giriş yapamaz. Emin misin?`,
+    askDelete(
+      `${x.fullName} (${x.email}) kullanıcısı silinecek; mağazaya bir daha giriş yapamaz.`,
       async () => {
         const res = await RestService.deleteUser(x._id);
         if (res?.status) {

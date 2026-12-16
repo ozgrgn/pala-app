@@ -8,7 +8,7 @@
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
-  import { askConfirm } from "$components/Panel/confirm.js";
+  import { askDelete } from "$components/Panel/confirm.js";
   import { readUrl, writeUrl } from "$components/Panel/listUtils.js";
   import ApproveCustomer from "./ApproveCustomer.svelte";
 
@@ -69,7 +69,7 @@
     );
 
   const remove = (x) =>
-    askConfirm(`"${x.name}" firması silinecek. Emin misin?`, async () => {
+    askDelete(`"${x.name}" firması silinecek.`, async () => {
       const res = await RestService.deleteCustomer(x._id);
       if (res?.status) {
         ToastService.success("Firma silindi");
