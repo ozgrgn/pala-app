@@ -58,7 +58,7 @@
         />
         <SideMenuButton
           icon={"bi bi-bag-heart"}
-          title={"Üyelikler"}
+          title={"Fiyat grupları"}
           href={"/panel/memberships"}
         />
 
@@ -85,7 +85,7 @@
 
         <SideMenuButton
           icon={"bi bi-basket2"}
-          title={"Satışlar"}
+          title={"Siparişler"}
           href={"/panel/transactions"}
         />
         <SideMenuButton

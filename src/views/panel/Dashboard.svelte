@@ -31,7 +31,7 @@
   const SHORTCUTS = [
     { href: "/panel/customers", icon: "bi bi-shop-window", title: "Firmalar", text: "Yeni kayıtları onaylayın, fiyat grubu atayın" },
     { href: "/panel/products", icon: "bi bi-cart3", title: "Ürünler", text: "Ürün, fiyat ve kampanya" },
-    { href: "/panel/transactions", icon: "bi bi-receipt", title: "Satışlar", text: "Gelen siparişler" },
+    { href: "/panel/transactions", icon: "bi bi-receipt", title: "Siparişler", text: "Gelen siparişler ve durumları" },
     { href: "/catalog/builder", icon: "bi bi-layout-text-window", title: "Katalog oluşturucu", text: "Bölümler, sıra, başlık ve resimler" },
     { href: "/catalog/preview", icon: "bi bi-eye", title: "Katalog önizleme", text: "Grup ve dile göre tüm katalog" },
     { href: "/panel/catalog-shares", icon: "bi bi-share", title: "Paylaşım linkleri", text: "Müşteriye özel link ve PDF" },

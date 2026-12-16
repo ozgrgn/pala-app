@@ -1,4 +1,5 @@
 <script>
+  import { listBack } from "$components/Panel/listUtils.js";
   // Order detail: lines are read-only (the server rebuilds them from prices);
   // the office changes the status and the note, prints or deletes the order.
   import RestService from "$services/rest.js";
@@ -9,14 +10,8 @@
   import FormPage from "$components/Panel/FormPage.svelte";
   import Section from "$components/Panel/Section.svelte";
   import Field from "$components/Panel/Field.svelte";
+  import { PHASES } from "$components/Panel/phases.js";
 
-  const PHASES = [
-    { step: "order", name: "Sipariş", tone: "blue" },
-    { step: "prepared", name: "Hazırlanıyor", tone: "amber" },
-    { step: "cargo", name: "Yola çıktı", tone: "violet" },
-    { step: "delivered", name: "Teslim edildi", tone: "green" },
-    { step: "cancel", name: "İptal", tone: "red" },
-  ];
 
   const params = useParams();
   const id = $params.transactionId;
@@ -68,7 +63,7 @@
     const response = await RestService.deleteTransaction(id);
     if (response?.status) {
       ToastService.success($Translate("Successfully-deleted"));
-      navigate("/panel/transactions");
+      navigate(listBack("/panel/transactions"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -78,7 +73,7 @@
 <FormPage
   title={tx ? `Sipariş #${tx.no ?? "-"}` : "Sipariş"}
   subtitle={tx ? moment(tx.date).format("DD.MM.YYYY") + (c.name ? " · " + c.name : "") : ""}
-  backHref="/panel/transactions"
+  backHref={listBack("/panel/transactions")}
   idle={changed ? "" : "Değişiklik yok"}
   {saving}
   {loading}

@@ -1,4 +1,5 @@
 <script>
+  import { listBack } from "$components/Panel/listUtils.js";
   // Store user (the login of a dealer): contact data, price group and access
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
@@ -76,7 +77,7 @@
     saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-      navigate("/panel/users");
+      navigate(listBack("/panel/users"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -86,7 +87,7 @@
     const response = await RestService.deleteUser(id);
     if (response?.status) {
       ToastService.success($Translate("Successfully-deleted"));
-      navigate("/panel/users");
+      navigate(listBack("/panel/users"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -96,7 +97,7 @@
 <FormPage
   title={form.fullName || "Kullanıcıyı düzenle"}
   subtitle="Mağazaya giriş yapan hesap. Hangi fiyatları göreceğini fiyat grubu belirler."
-  backHref="/panel/users"
+  backHref={listBack("/panel/users")}
   {missing}
   {saving}
   {loading}

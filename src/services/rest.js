@@ -413,8 +413,11 @@ const deleteCustomer = (customerId) => {
 };
 
 // Transactions
-const getTransactions = (limit, skip) => {
+const getTransactions = (limit, skip, phase) => {
   let data = {};
+  if (phase) {
+    data.phase = phase;
+  }
   if (limit) {
     data.limit = limit;
   }
@@ -480,7 +483,6 @@ const resetPasswordRequestWithEmail = (email) => {
 
 // Users
 const getUsers = (limit, skip, isActive, search) => {
-  console.log(isActive, "rest");
   let data = {};
   if (limit) {
     data.limit = limit;

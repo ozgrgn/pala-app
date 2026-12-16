@@ -1,4 +1,5 @@
 <script>
+  import { listBack } from "$components/Panel/listUtils.js";
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
   import { Translate, TranslateApiMessage } from "$services/language.js";
@@ -41,17 +42,8 @@
   let notFound = false;
   let loaded = null; // product as stored, for edit mode
 
-  // Return to the product list with the filters it was opened with
-  const listUrl = (() => {
-    const q = new URLSearchParams(window.location.search);
-    const keep = new URLSearchParams();
-    for (const k of ["limit", "skip", "isActive", "catalogActive", "cat"]) {
-      const v = q.get(k);
-      if (v && v !== "undefined" && v !== "null") keep.set(k, v);
-    }
-    const qs = keep.toString();
-    return "/panel/products" + (qs ? "?" + qs : "");
-  })();
+  // Return to the product list with the search, filters and page it was opened with
+  const listUrl = listBack("/panel/products");
 
   const load = async () => {
     const [c, b, m, u, pr] = await Promise.all([

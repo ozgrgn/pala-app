@@ -1,330 +1,113 @@
 <script>
   import RestService from "$services/rest";
-  import { TranslateApiMessage, Translate } from "$services/language";
+  import { TranslateApiMessage } from "$services/language";
   import { navigate } from "svelte-navigator";
   import ToastService from "$services/toast";
-  import Select from "$components/Form/Select.svelte";
-  import { bind } from "svelte-simple-modal";
-  import Alert from "$components/Alert.svelte";
-  import { modal } from "$services/store";
-  import Input from "$components/Form/Input.svelte";
+  import ListPage from "$components/Panel/ListPage.svelte";
+  import SearchBox from "$components/Panel/SearchBox.svelte";
+  import Segments from "$components/Panel/Segments.svelte";
+  import { askConfirm } from "$components/Panel/confirm.js";
+  import { readUrl, writeUrl } from "$components/Panel/listUtils.js";
 
-  const deleteUserApprove = (userId) => {
-    modal.set(
-      bind(Alert, {
-        message: "Bu işlemi onaylıyor musunuz ?",
-        answer: (message) => {
-          if (message) {
-            deleteUser(userId);
-          }
-          modal.set(null);
-        },
-      })
-    );
-  };
+  const DEFAULTS = { q: "", isActive: undefined, limit: 20, skip: 0 };
+  let state = readUrl(DEFAULTS);
 
-  let users;
-  let limit = 20;
-  let skip = 0;
-  let totalDataCount = 0;
-  let isActive;
-  let customers;
-  let search;
-  // Paging buttons call this without args, so keep the current search
-  const getUsers = async (term = search) => {
-    let response = await RestService.getUsers(limit, skip, isActive, term);
-    if (!response?.status) {
-      ToastService.error($TranslateApiMessage(response?.message));
-      return;
-    }
-    users = response["users"];
-    totalDataCount = response["count"];
-  };
-  // A new search starts from the first page
-  let lastSearch;
-  $: {
-    if (lastSearch !== undefined && (search ?? "") !== lastSearch) skip = 0;
-    lastSearch = search ?? "";
-    getUsers(search);
-  }
-  const getCustomers = async () => {
-    let response = await RestService.getCustomers(
-      99999999999,
-      0,
-      undefined,
-      undefined
-    );
-    customers = response?.["customers"];
-  };
-  getCustomers();
-  const deleteUser = async (userId) => {
-    let response = await RestService.deleteUser(userId);
-    if (response?.status) {
-      ToastService.success($Translate("Successfully-deleted"));
-      getUsers();
-    } else {
-      ToastService.error($TranslateApiMessage(response.message));
-    }
-  };
-  const ceilAndCalculate = () => {
-    if (Math.ceil(skip / limit) != Math.ceil(totalDataCount / limit) - 1) {
-      skip = skip + limit;
-      getUsers();
-    }
-  };
+  let items = [];
+  let total = 0;
+  let loading = true;
+  let seq = 0;
 
-  const pages = () => {
-    if (totalDataCount > limit) {
-      return new Array(Math.ceil(totalDataCount / limit));
-    } else {
-      return [1];
-    }
-  };
-  const getCustomersCountry = (user) => {
-    let a
-    customers.map((customer,index)=>{
-      if(customer && customer.user && customer.user._id==user) {
-        console.log(customer.user._id)
-        a= customer.country
+  const load = async () => {
+    const mine = ++seq;
+    loading = true;
+    writeUrl(state, DEFAULTS);
+    const res = await RestService.getUsers(state.limit, state.skip, state.isActive, state.q || undefined);
+    // A slower, older request must not overwrite a newer one
+    if (mine !== seq) return;
+    if (res?.status) {
+      items = res.users || [];
+      total = res.count || 0;
+      // Deleting the last row of a later page: step back one page
+      if (!items.length && state.skip > 0) {
+        state = { ...state, skip: Math.max(0, state.skip - state.limit) };
+        return load();
       }
-   
-    })
-    return a
-    // let customer
-    // customer = customers?.find(x => x.user._id == user);
+    } else ToastService.error($TranslateApiMessage(res?.message));
+    loading = false;
+  };
+  load();
 
-    // if (customer && customer.country) return customer.country;
-    // else return false;
+  const set = (patch) => {
+    state = { ...state, skip: 0, ...patch };
+    load();
   };
 
-  export let color = "light";
+  const edit = (x) => navigate(`/panel/update-user/${x._id}`);
+  const remove = (x) =>
+    askConfirm(
+      `${x.fullName} (${x.email}) kullanıcısı silinecek; mağazaya bir daha giriş yapamaz. Emin misin?`,
+      async () => {
+        const res = await RestService.deleteUser(x._id);
+        if (res?.status) {
+          ToastService.success("Kullanıcı silindi");
+          load();
+        } else ToastService.error($TranslateApiMessage(res?.message));
+      }
+    );
+
+  const statusOptions = [
+    { label: "Tümü", value: undefined },
+    { label: "Giriş açık", value: true },
+    { label: "Giriş kapalı", value: false },
+  ];
 </script>
 
-<div class="flex flex-wrap mt-4 h-screen relative">
-  <div class="w-full mb-12 px-2 lg:px-4 pt-10">
-    <div
-      class="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-white"
-    >
-      <div class="rounded-t mb-0 px-4 py-3 border-0">
-        <div class="flex flex-wrap items-center">
-          <div class="relative w-full px-4 max-w-full flex-grow flex-1">
-            <div class="flex justify-between">
+<ListPage
+  title="Kullanıcılar"
+  subtitle="Mağazaya giriş yapan hesaplar · {total} kullanıcı"
+  {loading}
+  rows={items.length}
+  filtered={!!state.q || state.isActive !== undefined}
+  emptyText="Henüz kullanıcı yok."
+  {total}
+  limit={state.limit}
+  skip={state.skip}
+  on:page={(e) => ((state = { ...state, skip: e.detail }), load())}
+  on:limit={(e) => set({ limit: e.detail })}
+>
+  <svelte:fragment slot="tools">
+    <SearchBox value={state.q} placeholder="İsim ya da e-posta ara" on:search={(e) => set({ q: e.detail })} />
+    <Segments options={statusOptions} value={state.isActive} on:change={(e) => set({ isActive: e.detail })} />
+  </svelte:fragment>
 
-            <h3 class="font-semibold text-lg text-blueGray-700">
-              Kullanıcılar
-            </h3>
-            <div class="relative">
-              <Input
-                bind:value={search}
-                placeholder={"Kullanıcı/Email Arama"}
-                customClass="pl-10 border-2"
-              />
-              <div class="absolute top-2 left-2">
-                <i class="bi bi-search" />
-              </div>
+  <table class="lp-table">
+    <thead>
+      <tr><th>Kullanıcı</th><th>Telefon</th><th>Fiyat grubu</th><th>Giriş</th><th /></tr>
+    </thead>
+    <tbody>
+      {#each items as x (x._id)}
+        <tr class="link" on:click={() => edit(x)}>
+          <td>
+            <span class="strong">{x.fullName || "—"}</span>
+            <span class="sub">{x.email}</span>
+          </td>
+          <td class="nw mono">{x.phone || "—"}</td>
+          <td>
+            {#if x.membership?.name}
+              {x.membership.name}
+            {:else}
+              <span class="pill amber" title="Grup seçilmeden mağazaya giriş açılamaz">Grup yok</span>
+            {/if}
+          </td>
+          <td><span class="pill {x.isActive ? 'green' : 'gray'}">{x.isActive ? "Açık" : "Kapalı"}</span></td>
+          <td>
+            <div class="acts" on:click|stopPropagation>
+              <button type="button" class="rb" on:click={() => edit(x)}><i class="bi bi-pencil" /> Düzenle</button>
+              <button type="button" class="rb icon danger" title="Sil" on:click={() => remove(x)}><i class="bi bi-trash3" /></button>
             </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="block w-full overflow-x-auto">
-        {#if users && customers}
-          <table class="items-center w-full bg-transparent border-collapse">
-            <thead>
-              <tr>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  Ad Soyad
-                </th>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  Ülke
-                </th>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  Email
-                </th>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  Telefon
-                </th>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  Üyelik
-                </th>
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                >
-                  <Select
-                    bind:value={isActive}
-                    change={() => {
-                      getUsers(isActive);
-                    }}
-                    values={[
-                      { key: undefined, name: "Tümü" },
-                      { key: true, name: "Active" },
-                      { key: false, name: "Passive" },
-                    ]}
-                    title={"Durum"}
-                    valuesKey={"key"}
-                    valuesTitleKey={"name"}
-                    customClass={"border border-blue-600  py-1 w-full mx-16 lg:mx-0 lg:w-auto"}
-                  />
-                </th>
-
-                <th
-                  class="px-6 align-middle border border-solid py-3 text-xs  border-l-0 border-r-0 whitespace-nowrap font-semibold  {color ===
-                  'light'
-                    ? 'bg-blueGray-50 text-blueGray-500 border-blueGray-100'
-                    : 'bg-red-700 text-red-200 border-red-600'}"
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {#if users}
-                {#each users as user}
-                  <tr>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      {user.fullName}
-                    </td>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs uppercase whitespace-nowrap p-4 text-center"
-                    >
-                      {getCustomersCountry(user._id)
-                        ? getCustomersCountry(user._id)
-                        : "-"}
-                    </td>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      {user.email}
-                    </td>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      {user.phone}
-                    </td>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      {user.membership?.name ? user.membership?.name : "-"}
-                    </td>
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      <button
-                        class="{user.isActive
-                          ? 'bg-green-500'
-                          : 'bg-red-500'} bg-green-500 p-2 rounded text-white font-semibold cursor-default"
-                      >
-                        {user.isActive ? "Aktif" : "Pasif"}
-                      </button>
-                    </td>
-
-                    <td
-                      class="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-center"
-                    >
-                      <button
-                        class="bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-                        type="button"
-                        on:click={navigate(
-                          `/panel/update-user/${user._id.toString()}`
-                        )}
-                      >
-                        {$Translate("Edit")}
-                      </button>
-                      <button
-                        on:click={() => deleteUserApprove(user._id.toString())}
-                        class="pbtn-danger bg-white text-blue-600 hover:bg-[#6e6e85] hover:text-white border border-blue-600 rounded font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-                        type="button"
-                      >
-                        {$Translate("Delete")}
-                      </button>
-                    </td>
-                  </tr>
-                {/each}
-              {/if}
-            </tbody>
-          </table>
-        {/if}
-      </div>
-      <hr class="my-4 md:min-w-full" />
-      {#if users}
-        <div
-          class="flex flex-row flex-wrap lg:flex-nowrap w-full gap-1 justify-center lg:justify-end items-center p-3"
-        >
-          <Select
-            bind:value={limit}
-            change={() => {
-              getUsers();
-            }}
-            values={[{ limit: 20 }]}
-            title={"Select page"}
-            valuesKey={"limit"}
-            valuesTitleKey={"limit"}
-            customClass={"border border-blue-600 text-blue-600 py-1 w-full mx-16 lg:mx-0 lg:w-auto"}
-          />
-
-          <button
-            class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-            type="button"
-            on:click={() => {
-              skip != 0 ? (skip = skip - limit) : (skip = skip);
-              getUsers();
-            }}
-          >
-            {$Translate("Prev")}
-          </button>
-          {#each pages() as page, i}
-            <button
-              class="border {skip == limit * i
-                ? 'bg-[#6e6e85] text-white'
-                : 'bg-white text-blue-600 border-blue-600'} font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-              class:hidden={i - skip / limit > 5 || skip / limit - i > 5}
-              type="button"
-              on:click={() => {
-                skip = limit * i;
-                getUsers();
-              }}
-            >
-              {i + 1}
-            </button>
-          {/each}
-
-          <button
-            on:click={ceilAndCalculate}
-            class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none  "
-            type="button"
-          >
-            {$Translate("Next")}
-          </button>
-        </div>
-      {/if}
-    </div>
-  </div>
-</div>
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</ListPage>

@@ -1,4 +1,5 @@
 <script>
+  import { listBack } from "$components/Panel/listUtils.js";
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
   import { Translate, TranslateApiMessage } from "$services/language.js";
@@ -144,7 +145,7 @@
     saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-      navigate("/panel/transactions");
+      navigate(listBack("/panel/transactions"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -154,7 +155,7 @@
 <FormPage
   title="Yeni sipariş"
   subtitle="Telefonla ya da e-postayla gelen siparişi firma adına gir. Fiyatlar firmanın fiyat grubundan gelir."
-  backHref="/panel/transactions"
+  backHref={listBack("/panel/transactions")}
   {missing}
   {saving}
   saveLabel="Siparişi kaydet"

@@ -1,4 +1,5 @@
 <script>
+  import { listBack } from "$components/Panel/listUtils.js";
   import RestService from "$services/rest.js";
   import ToastService from "$services/toast";
   import { Translate, TranslateApiMessage } from "$services/language.js";
@@ -89,7 +90,7 @@
     saving = false;
     if (response?.status) {
       ToastService.success($Translate("Successfully-completed"));
-      navigate("/panel/customers");
+      navigate(listBack("/panel/customers"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -99,7 +100,7 @@
     const response = await RestService.deleteCustomer(id);
     if (response?.status) {
       ToastService.success($Translate("Successfully-deleted"));
-      navigate("/panel/customers");
+      navigate(listBack("/panel/customers"));
     } else {
       ToastService.error($TranslateApiMessage(response?.message));
     }
@@ -111,7 +112,7 @@
   subtitle={id
     ? "Onay ve fiyat grubu atama Firmalar listesindeki Onayla düğmesinden yapılır."
     : "Mağazadan kayıt olan bayiler buraya kendiliğinden düşer; bu form elle eklemek içindir."}
-  backHref="/panel/customers"
+  backHref={listBack("/panel/customers")}
   {missing}
   {saving}
   {loading}
