@@ -1,119 +1,297 @@
 <script>
-  import { Translate } from "$services/language";
-  import RestService from "$services/rest";
-  import { salesItems } from "$services/store";
+  import { link, navigate } from "svelte-navigator";
   import moment from "moment";
-  import { FormatQuantity } from "$services/language";
+  import RestService from "$services/rest";
+  import ToastService from "$services/toast";
+  import { Translate, FormatQuantity } from "$services/language";
+  import { salesItems } from "$services/store";
+  import { money, refreshCart } from "$services/cart";
 
-  let transactions;
-  let filteredTransaction;
+  const TONES = { order: "blue", prepared: "amber", cargo: "violet", delivered: "green", cancel: "red" };
 
-  const getTransactionsByUserId = async () => {
-    let getTransactionsByUserIdResponse =
-      await RestService.getTransactionsByUserId();
-    if (
-      getTransactionsByUserIdResponse &&
-      getTransactionsByUserIdResponse["status"]
-    ) {
-      transactions = getTransactionsByUserIdResponse["transactions"];
-    }
-  };
-  getTransactionsByUserId();
-  const transactionFilter = async (a) => {
-    filteredTransaction = transactions.find(({ _id }) => _id == a);
+  let orders = null;
+  let open = null;
+  let busy = false;
+
+  RestService.getTransactionsByUserId().then((res) => {
+    orders = res?.status ? res.transactions || [] : [];
+  });
+
+  const phaseOf = (o) => (TONES[o.phase] ? o.phase : "order");
+  const company = (o) => o.customerData?.name || o.customer?.name || "—";
+
+  // Put an old order's lines back into the cart at today's prices
+  const reorder = async (o) => {
+    busy = true;
+    const current = $salesItems || [];
+    const fromOrder = (o.salesItems || [])
+      .filter((l) => l.product && l.unit && Number(l.quantity) > 0)
+      .map((l) => ({ product: String(l.product?._id || l.product), unit: String(l.unit), quantity: Number(l.quantity) }));
+    const merged = [...current.filter((c) => !fromOrder.some((l) => l.product === c.product)), ...fromOrder];
+    salesItems.set(merged);
+    const { dropped } = await refreshCart((id) => RestService.getProductById(id));
+    busy = false;
+    if (dropped) ToastService.error(`${dropped} ${$Translate("history.reorderDropped")}`);
+    ToastService.success($Translate("history.reorderDone"));
+    navigate("/store/category/all");
   };
 </script>
 
-<div
-  class="container mx-auto flex flex-col justify-center items-center my-10 text-sm"
->
-  <div class="w-full lg:w-2/3 ">
-    <table>
-      <thead>
-        <tr class="border">
-          <th class="w-2/12"> {$Translate("history.date")} </th>
-          <th class="w-2/12"> {$Translate("history.no")} </th>
-          <th class="w-3/12"> {$Translate("history.company")} </th>
-          <th class="w-2/12"> {$Translate("history.total")} </th>
-          <th class="w-2/12"> {$Translate("history.status")} </th>
-          <th class="hidden md:block w-2/12 pr-2 "> {$Translate("history.detail")} </th>
-        </tr>
-      </thead>
-      <tbody>
-        {#if transactions}
-          {#each transactions as transaction}
-            <tr class="text-center border overflow-scroll cursor-pointer" on:click={() => transactionFilter(transaction._id)}>
-              <td>
-                {moment(transaction.date).format("DD/MM/YYYY")}
-              </td>
-              <td>
-                {transaction.no}
-              </td>
-              <td>
-                {transaction.customer?.name ?? "-"}
-              </td>
-              <td>
-                {transaction.total} €
-              </td>
-              <td>
-                {["order", "cancel", "cargo", "prepared", "delivered"].includes(transaction.phase)
-                  ? $Translate("phase." + transaction.phase)
-                  : "-"}
-              </td>
-              <td
-                class="flex justify-center h-full items-center pr-2 hidden md:block "
-              >
-                <button
-                  class="border-2 border-red-500 hover:bg-red-500 px-4 my-1 text-black hover:text-white active:bg-dark-300 text-sm font-bold uppercase rounded outline-none focus:outline-none  ease-linear transition-all duration-150"
-                  type="button"
-                  on:click={() => transactionFilter(transaction._id)}
-                >
-                  {$Translate("history.detailBtn")}
-                </button>
-              </td>
-            </tr>
-          {/each}
-        {/if}
-      </tbody>
-    </table>
-  </div>
+<div class="page">
+  <h1>{$Translate("header.orders")}</h1>
 
-  {#if filteredTransaction}
-    <div class="mt-10 text-center w-full lg:w-2/3 ">
-        <div class="w-full">
-      <table class=" w-full">
-        <thead>
-          <tr>
-            <tr class="border">
-                <th class="w-5/12"> {$Translate("history.product")} </th>
-                <th class="w-2/12"> {$Translate("history.unitPrice")} </th>
-                <th class="w-2/12"> {$Translate("history.quantity")} </th>
-                <th class="w-3/12"> {$Translate("history.total")} </th>
-       
-          </tr>
-        </thead>
-        <tbody>
-          {#each filteredTransaction.salesItems as salesItem}
-            <tr class="border">
-              <td class="w-4/12">
-                {salesItem.productName}
-              </td>
-              <td class="w-3/12">
-                {salesItem.price} €
-              </td>
-              <td class="w-2/12">
-                {$FormatQuantity(salesItem)}
-              </td>
-
-              <td class="w-3/12">
-                {salesItem.total} €
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+  {#if orders === null}
+    <div class="ghost" />
+  {:else if !orders.length}
+    <div class="none">
+      <i class="bi bi-receipt" />
+      <b>{$Translate("history.empty")}</b>
+      <a use:link href="/store/category/all">{$Translate("common.allProducts")}</a>
     </div>
-</div>
-  {/if}
+  {:else}
+    <div class="list">
+      {#each orders as o (o._id)}
+        <div class="order" class:open={open === o._id}>
+          <button type="button" class="row" on:click={() => (open = open === o._id ? null : o._id)}>
+            <span class="no">#{o.no}</span>
+            <span class="date">{moment(o.date).format("DD.MM.YYYY")}</span>
+            <span class="co">{company(o)}</span>
+            <span class="pill {TONES[phaseOf(o)]}">{$Translate("phase." + phaseOf(o))}</span>
+            <b class="sum">{money(Number(o.total) + Number(o.kdv || 0))}</b>
+            <i class="bi bi-chevron-down chev" />
+          </button>
 
+          {#if open === o._id}
+            <div class="lines">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{$Translate("history.product")}</th>
+                    <th>{$Translate("history.quantity")}</th>
+                    <th class="r">{$Translate("history.unitPrice")}</th>
+                    <th class="r">{$Translate("history.total")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each o.salesItems || [] as l}
+                    <tr>
+                      <td><span class="pno">{l.productNo || ""}</span> {l.productName}</td>
+                      <td>{$FormatQuantity(l)}</td>
+                      <td class="r">{money(l.price)}</td>
+                      <td class="r strong">{money(l.total)}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+              <div class="foot">
+                <button type="button" class="again" disabled={busy} on:click={() => reorder(o)}>
+                  <i class="bi bi-arrow-repeat" /> {$Translate("history.reorder")}
+                </button>
+                <dl>
+                  <dt>{$Translate("cart.net")}</dt><dd>{money(o.total)}</dd>
+                  <dt>{$Translate("cart.vatLabel")}</dt><dd>{money(o.kdv)}</dd>
+                  <dt class="g">{$Translate("cart.total")}</dt><dd class="g">{money(Number(o.total) + Number(o.kdv || 0))}</dd>
+                </dl>
+              </div>
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
 </div>
+
+<style>
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 12px 56px;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #1c1a19;
+    margin-bottom: 16px;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .order {
+    background: #fff;
+    border: 1px solid #ece9e4;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .order.open {
+    border-color: #ddd8d1;
+    box-shadow: 0 10px 30px rgba(28, 26, 25, 0.06);
+  }
+  .row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 70px 100px 1fr auto auto 20px;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    text-align: left;
+    font-size: 14px;
+  }
+  .row:hover {
+    background: #fcfaf7;
+  }
+  .no {
+    font-weight: 800;
+    color: #1c1a19;
+  }
+  .date {
+    color: #7a726d;
+    font-variant-numeric: tabular-nums;
+  }
+  .co {
+    color: #3a3533;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sum {
+    font-variant-numeric: tabular-nums;
+    color: #1c1a19;
+  }
+  .chev {
+    color: #9a928c;
+    transition: transform 0.2s;
+  }
+  .open .chev {
+    transform: rotate(180deg);
+  }
+  @media (max-width: 640px) {
+    .row {
+      grid-template-columns: auto 1fr auto;
+      row-gap: 6px;
+    }
+    .co,
+    .chev {
+      display: none;
+    }
+  }
+  .pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .blue { background: #e8f0fb; color: #1d4f91; }
+  .amber { background: #fff4e5; color: #9a5b00; }
+  .violet { background: #f1ecfb; color: #5b3a9a; }
+  .green { background: #e7f5ec; color: #1e7a45; }
+  .red { background: #fbeaea; color: #a3141b; }
+  .lines {
+    padding: 0 18px 18px;
+    border-top: 1px solid #f1eee9;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin-top: 8px;
+  }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9a928c;
+    padding: 8px 6px;
+  }
+  td {
+    padding: 9px 6px;
+    border-top: 1px solid #f1eee9;
+    color: #2b2725;
+  }
+  .r {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .strong {
+    font-weight: 700;
+  }
+  .pno {
+    color: #9a928c;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e4dfd8;
+  }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid #ddd8d1;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #1c1a19;
+    background: #fff;
+  }
+  .again:hover:not(:disabled) {
+    border-color: #bc0d0d;
+    color: #bc0d0d;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 18px;
+    font-size: 13.5px;
+    color: #5f5853;
+  }
+  dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .g {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1c1a19;
+  }
+  .ghost {
+    height: 240px;
+    border-radius: 16px;
+    background: #f3f0ec;
+  }
+  .none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 64px 16px;
+    background: #fff;
+    border: 1px solid #ece9e4;
+    border-radius: 16px;
+    color: #8a827c;
+  }
+  .none i {
+    font-size: 28px;
+    color: #c9c2bb;
+  }
+  .none b {
+    color: #1c1a19;
+  }
+  .none a {
+    color: #bc0d0d;
+    font-weight: 700;
+  }
+</style>

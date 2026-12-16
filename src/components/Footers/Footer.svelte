@@ -1,5 +1,5 @@
 <script>
-  import { Translate } from "$services/language";
+  import { Translate, LocalizedName } from "$services/language";
   import { link } from "svelte-navigator";
 
   import { cats } from "$services/store";
@@ -52,7 +52,7 @@
                             href="/store/category/{$cats[i]._id}"
                             class="text-base text-gray-200 hover:text-white"
                           >
-                            {$cats[i].name}
+                            {$LocalizedName($cats[i])}
                           </a>
                         </li>
                       {/if}
@@ -68,7 +68,7 @@
                           href="/store/category/{$cats[i+4]._id}"
                           class="text-base text-gray-200 hover:text-white"
                         >
-                          {$cats[i + 4]?.name}
+                          {$LocalizedName($cats[i + 4])}
                         </a>
                       </li>
                     {/if}

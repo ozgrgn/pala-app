@@ -1,161 +1,211 @@
 <script>
-  import { Translate, LocalizedName } from "$services/language";
+  import { Translate } from "$services/language";
   import RestService from "$services/rest";
-  import { user, cats,membership } from "$services/store";
-  import { link, navigate, useLocation } from "svelte-navigator";
-  import { modal } from "$services/store";
-  import { bind } from "svelte-simple-modal";
-  import Alert from "$components/Alert.svelte";
-
+  import { user, cats, membership, salesItems } from "$services/store";
+  import { link, useLocation } from "svelte-navigator";
   import { onDestroy } from "svelte";
-  import AItem from "./AItem.svelte";
   import LangSwitch from "$components/LangSwitch.svelte";
-  const preLogout = () => {
-    modal.set(
-      bind(Alert, {
-        message: $Translate("header.logoutConfirm"),
-        answer: (message) => {
-          if (message) {
-          setTimeout(() => {
-            logout();
-          }, 1);
-          }
-          modal.set(null);
-        },
-      })
-    );
-  };
-  let userSub;
+  import { askConfirm } from "$components/Panel/confirm.js";
+
   const location = useLocation();
-  $: {
-    if ($location) {
-      window.scrollTo(0, 0);
-    }
-  }
-  let userInfo;
-  const getUserInformation = async () => {
-    let userInfoResponse = await RestService.getMe();
+  let me = null;
 
-    if (userInfoResponse && userInfoResponse.status) {
-      userInfo = userInfoResponse["_doc"];
-      membership.set(userInfo.membership)
-      console.log($membership,"$membership")
-      
+  // Each page starts at the top
+  $: if ($location) window.scrollTo(0, 0);
+
+  const loadMe = async () => {
+    const res = await RestService.getMe();
+    if (res?.status) {
+      me = res._doc;
+      membership.set(me?.membership);
     }
   };
+  const unsub = user.subscribe((u) => u && loadMe());
+  onDestroy(unsub);
 
-  userSub = user.subscribe((userSubValue) => {
-    if (userSubValue) {
-      getUserInformation();
-    }
-  });
+  if (!$cats) RestService.getCats(undefined, undefined, true).then((r) => cats.set(r?.cats || []));
 
-  onDestroy(userSub);
+  const logout = () =>
+    askConfirm($Translate("header.logoutConfirm"), () => user.set(null), {
+      title: $Translate("header.logout"),
+      confirmLabel: $Translate("header.logout"),
+      cancelLabel: $Translate("common.cancel"),
+    });
 
-
-  const changeNavStatus = () => {
-    setTimeout(() => {
-      active = !active;
-    }, 50);
-  };
-  const logout = () => {
-    user.set(null);
-  };
-
-  const getCats = async () => {
-    let response = await RestService.getCats(undefined, undefined, true);
-    $cats = response["cats"];
-  };
-  getCats();
-  let hover;
+  $: path = $location.pathname;
+  $: count = ($salesItems || []).length;
+  const links = [
+    { href: "/store/category/all", match: ["/store/category", "/store/product"], key: "header.products", icon: "bi-grid" },
+    { href: "/store/history", match: ["/store/history"], key: "header.orders", icon: "bi-receipt" },
+    { href: "/store/member-info", match: ["/store/member-info"], key: "header.account", icon: "bi-person" },
+  ];
 </script>
 
-<div
-  class="container px-2 md:px-0 mx-auto h-20 border-b flex flex-col justify-center"
->
-  <div class="flex justify-between">
-    <div class="z-10">
-      <img class="" src="/assets/img/logos/logo-light.png" alt="" />
-    </div>
-    <div class="flex justify-center self-center w-full">
-   
- 
-      <div
-        class="relative  hidden md:block  flex flex-col justify-center z-10 cursor-pointer"
-        on:mouseover={() => (hover = true)}
-        on:mouseout={() => (hover = false)}
-        on:focus
-        on:blur
-      >
-        <div class="w-full px-2 md:px-6 ">{$Translate("header.categories")}</div>
-        <div
-          class="flex flex-col absolute  min-w-full whitespace-nowrap left-0 top-6 bg-white rounded-b-lg md:p-2 box-shadow shadow-lg {hover
-            ? 'opacity-100'
-            : '  opacity-0 h-0'} transition-opacity ease-in-out delay:75 duration-500 z-1"
-        >
-        
-          <AItem
-            bind:hover
-            customClass="justify-start w-fit pl-2  {hover
-              ? 'opacity-100'
-              : '  opacity-0 h-0'}"
-            active={$location.pathname == `/cats/all`}
-            path="/store/category/all">{$Translate("common.all")}</AItem
-          >
-          {#if $cats}
-            {#each $cats as cat}
-              <AItem
-                bind:hover
-                customClass="justify-start w-fit pl-2  {hover
-                  ? 'opacity-100'
-                  : '  opacity-0 h-0'}"
-                active={$location.pathname == `/cats/${cat.perma}`}
-                path="/store/category/{cat._id}">{$LocalizedName(cat)}</AItem
-              >
-            {/each}
-          {/if}
-        </div>
-      </div>
-      <div class="flex justify-center items-center ">
-        <a use:link href={`/store/history`} class="px-2 ">{$Translate("header.orders")}</a>
-      </div>
-      <div class="">
-        <a use:link href={`/store/member-info`} class=""
-          ><span class="hidden md:block px-6">{$Translate("header.account")}</span><span
-            class="flex md:hidden">{$Translate("header.accountShort")}</span
-          ></a
-        >
-      </div>
-    
-    </div>
-    
-    <div class="w-1/4 flex items-center justify-start gap-4 px-2 md:px-0 ">
-      <LangSwitch />
-      {#if $user}
-        <div
-          on:click={() => {
-            preLogout();
-          }}
-          class="flex cursor-pointer"
-        >
-          <i class="hidden md:block text-black bi bi-person-fill px-2" />
-          <span class="hidden md:block">{$Translate("header.logout")}</span><span
-            class="block md:hidden">{$Translate("header.logoutShort")}</span
-          >
-        </div>
-      {:else}
-        <a
-          use:link
-          href="/register"
-          on:click={() => {}}
-          class="flex cursor-pointer"
-        >
-          <i class="text-black bi bi-person-fill px-2" /> {$Translate("header.register")}
+<header class="hd">
+  <div class="in">
+    <a use:link href="/store/home" class="logo"><img src="/assets/img/logos/logo-light.png" alt="Pala Export" /></a>
+
+    <nav>
+      {#each links as l}
+        <a use:link href={l.href} class:on={l.match.some((m) => path.startsWith(m))}>
+          <i class="bi {l.icon}" /><span>{$Translate(l.key)}</span>
         </a>
+      {/each}
+    </nav>
+
+    <div class="right">
+      <LangSwitch />
+      <a use:link href="/store/category/all" class="cart" title={$Translate("cart.title")}>
+        <i class="bi bi-bag" />
+        {#if count}<span>{count}</span>{/if}
+      </a>
+      {#if $user}
+        <button type="button" class="out" on:click={logout} title={$Translate("header.logout")}>
+          {#if me?.fullName}<span class="who">{me.fullName}</span>{/if}
+          <i class="bi bi-box-arrow-right" />
+        </button>
       {/if}
     </div>
   </div>
-</div>
+</header>
 
 <style>
+  .hd {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #ece9e4;
+  }
+  .in {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 12px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo img {
+    height: 38px;
+    width: auto;
+  }
+  nav {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #3a3533;
+  }
+  nav a:hover {
+    background: #f6f4f1;
+    color: #1c1a19;
+  }
+  nav a.on {
+    color: #bc0d0d;
+    background: #fbeaea;
+  }
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cart {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #1c1a19;
+    border: 1px solid #ece9e4;
+  }
+  .cart:hover {
+    border-color: #1c1a19;
+  }
+  .cart span {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #bc0d0d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .out {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3a3533;
+  }
+  .out:hover {
+    background: #f6f4f1;
+  }
+  .out i {
+    font-size: 16px;
+  }
+  .who {
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 900px) {
+    .who {
+      display: none;
+    }
+  }
+  @media (max-width: 700px) {
+    .in {
+      height: auto;
+      flex-wrap: wrap;
+      padding: 10px 12px 6px;
+      gap: 8px;
+    }
+    .logo img {
+      height: 30px;
+    }
+    .right {
+      margin-left: auto;
+    }
+    nav {
+      order: 3;
+      flex-basis: 100%;
+      justify-content: space-between;
+    }
+    nav a {
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11.5px;
+      padding: 6px 4px;
+    }
+    nav a i {
+      font-size: 17px;
+    }
+  }
 </style>

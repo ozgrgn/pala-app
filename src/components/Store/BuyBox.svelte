@@ -1,0 +1,228 @@
+<script>
+  // Price, unit choice and quantity for one product. The quantity always comes
+  // from the cart, so removing a line elsewhere resets this box as well.
+  import { Translate, LocalizedUnitName } from "$services/language";
+  import { salesItems } from "$services/store";
+  import { money, priceOf, orderUnits, defaultUnit, lineOf, setLine } from "$services/cart";
+
+  export let product;
+  export let large = false;
+
+  $: price = priceOf(product);
+  $: units = orderUnits(product);
+  $: line = lineOf($salesItems, product._id);
+  $: qty = line?.quantity || 0;
+
+  let unitId = null;
+  // Follow the cart line's unit; otherwise keep the user's choice or the default
+  $: if (line && line.unit !== unitId) unitId = line.unit;
+  $: if (!unitId) unitId = defaultUnit(product)?._id || null;
+  $: unit = units.find((u) => u._id == unitId) || null;
+
+  let typed = "";
+  $: typed = qty ? String(qty) : "";
+
+  const set = (q) => unit && setLine(product, unit, q);
+  // Read the unit from unitId: the reactive `unit` is not updated yet here
+  const changeUnit = () => {
+    const next = units.find((u) => u._id == unitId);
+    if (qty && next) setLine(product, next, qty);
+  };
+  const commitTyped = () => {
+    const n = Math.floor(Number(String(typed).replace(",", ".")));
+    set(Number.isFinite(n) && n > 0 ? n : 0);
+    typed = qty ? String(qty) : "";
+  };
+</script>
+
+<div class="bb" class:large>
+  {#if !price}
+    <p class="noprice">{$Translate("card.contactForPrice")}</p>
+  {:else}
+    <div class="price">
+      <b>{money(price)}</b>
+      <span>/ {$Translate("unit.piece")}</span>
+    </div>
+
+    {#if units.length}
+      <div class="row">
+        <select bind:value={unitId} on:change={changeUnit} aria-label={$Translate("card.unit")}>
+          {#each units as u}
+            <option value={u._id}>
+              {$LocalizedUnitName(u._id, u.name)}{Number(u.number) > 1 ? ` · ${u.number} ${$Translate("unit.piece")}` : ""}
+            </option>
+          {/each}
+        </select>
+
+        <div class="step">
+          <button type="button" aria-label="-" disabled={!qty} on:click={() => set(qty - 1)}>
+            <i class="bi bi-dash-lg" />
+          </button>
+          <input
+            inputmode="numeric"
+            placeholder="0"
+            bind:value={typed}
+            on:change={commitTyped}
+            on:keydown={(e) => e.key === "Enter" && e.target.blur()}
+          />
+          <button type="button" aria-label="+" on:click={() => set(qty + 1)}>
+            <i class="bi bi-plus-lg" />
+          </button>
+        </div>
+      </div>
+
+      {#if qty && line}
+        <div class="sum">
+          <span>{line.totalNumber} {$Translate("unit.piece")}</span>
+          <b>{money(line.total)}</b>
+        </div>
+      {:else if unit && Number(unit.number) > 1}
+        <div class="sum muted">
+          <span>1 {$LocalizedUnitName(unit._id, unit.name)} = {money(price * unit.number)}</span>
+        </div>
+      {/if}
+    {:else}
+      <p class="noprice">{$Translate("card.contactForPrice")}</p>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .bb {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .price b {
+    font-size: 19px;
+    font-weight: 800;
+    color: #1c1a19;
+    font-variant-numeric: tabular-nums;
+  }
+  .large .price b {
+    font-size: 28px;
+  }
+  .price span {
+    font-size: 12.5px;
+    color: #8a827c;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .row select {
+    flex: 1 1 100%;
+  }
+  .row .step {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .large .row {
+    flex-wrap: nowrap;
+  }
+  .large .row select {
+    flex: 1;
+  }
+  .large .row .step {
+    flex: 0 0 auto;
+  }
+  select {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 7px 28px 7px 10px;
+    font-size: 13px;
+    color: #1c1a19;
+    background-color: #fff;
+  }
+  .large select {
+    font-size: 15px;
+    padding: 10px 32px 10px 12px;
+  }
+  select:focus,
+  input:focus {
+    outline: none;
+    border-color: #bc0d0d;
+    box-shadow: 0 0 0 3px rgba(188, 13, 13, 0.12);
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .step button {
+    width: 32px;
+    height: 34px;
+    color: #1c1a19;
+    font-size: 14px;
+  }
+  .large .step button {
+    width: 42px;
+    height: 44px;
+  }
+  .step button:hover:not(:disabled) {
+    background: #f3f0ec;
+  }
+  .step button:disabled {
+    color: #c9c2bb;
+  }
+  .step button:last-child {
+    background: #bc0d0d;
+    color: #fff;
+  }
+  .step button:last-child:hover {
+    background: #9e0a0a;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    width: 42px;
+    height: 34px;
+    border: 0;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 0;
+    border-radius: 0;
+  }
+  .large input {
+    width: 56px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .sum {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #fbeaea;
+    color: #a3141b;
+    font-size: 12.5px;
+  }
+  .sum b {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .sum.muted {
+    background: #f6f4f1;
+    color: #7a726d;
+  }
+  .noprice {
+    font-size: 12.5px;
+    color: #7a726d;
+    background: #f6f4f1;
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+</style>

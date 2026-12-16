@@ -537,7 +537,9 @@ const getSliders = (limit, skip, lang) => {
   if (lang) {
     data.lang = lang;
   }
-  return Http.get(`${ENV.API_URL}/slider`, { ...data });
+  // The panel sends its token so hidden slides are listed too
+  const tokenType = window.location.pathname.startsWith("/panel") ? "admin" : undefined;
+  return Http.get(`${ENV.API_URL}/slider`, { ...data }, tokenType);
 };
 const addSlider = (data) => {
   return Http.post(`${ENV.API_URL}/slider`, data, "admin");

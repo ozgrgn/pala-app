@@ -13,6 +13,9 @@
   import ProductsPage from "./Products-Page/ProductsPage.svelte";
   import MemberInfo from "./MemberInfo-Page/MemberInfo.svelte";
   import History from "./History/History.svelte";
+  import ToastService from "$services/toast";
+  import { Translate } from "$services/language";
+  import { refreshCart } from "$services/cart";
 
   const location = useLocation();
 
@@ -34,6 +37,10 @@
         if ($location?.pathname?.indexOf("store/") == -1) {
           navigate("/store/home");
         }
+        // A saved cart may hold old prices: re-price it once per login check
+        refreshCart((id) => RestService.getProductById(id)).then(({ dropped }) => {
+          if (dropped) ToastService.error(`${dropped} ${$Translate("history.reorderDropped")}`);
+        });
       } else if (!response?.networkError) {
         // Only a real auth answer logs out; a network blip keeps the session
         user.set(null);
@@ -53,10 +60,10 @@
 </script>
 <Modal show={$modal} />
 
-<div class="min-h-screen">
+<div class="store min-h-screen">
   <Header />
 
-  <div class=" mx-auto w-screen px-2 md-px-0 relative ">
+  <div class="relative">
     <Router>
       <Route path="/">
         <Home />
@@ -80,3 +87,9 @@
   </div>
 </div>
 <Footer />
+
+<style>
+  .store {
+    background: #f7f5f2;
+  }
+</style>

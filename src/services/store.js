@@ -72,22 +72,36 @@ export const refreshCatalogSide= writable(false);
 
 
 
-let salesItemsInStorage = localStorage.getItem("salesItems")
-const _sales = salesItemsInStorage && salesItemsInStorage != "null"
-  ? []
-  : []
-export const salesItems = writable(_sales);
-// salesItems.subscribe((value) => {
-//   localStorage.setItem("salesItems", null);
-// });
-// On logout or account switch, drop the previous customer's price group and cart
-// so the next customer never sees stale prices.
+// The cart is kept per customer in localStorage, so a reload or a closed tab
+// does not lose it. Prices are refreshed from the server when the store opens.
+const cartKey = (userId) => (userId ? `cart:${userId}` : null);
+const readCart = (userId) => {
+  try {
+    const raw = cartKey(userId) && localStorage.getItem(cartKey(userId));
+    const items = raw ? JSON.parse(raw) : [];
+    return Array.isArray(items) ? items : [];
+  } catch (e) {
+    return [];
+  }
+};
+let cartUserId = null;
+user.subscribe((value) => (cartUserId = value?.userId ?? null))();
+localStorage.removeItem("salesItems");
+export const salesItems = writable(readCart(cartUserId));
+salesItems.subscribe((items) => {
+  const key = cartKey(cartUserId);
+  if (key) localStorage.setItem(key, JSON.stringify(items || []));
+});
+// On logout or account switch, drop the previous customer's price group and
+// load the next customer's own cart, so nobody sees another customer's data.
 let lastUserId = undefined;
 user.subscribe((value) => {
   const id = value?.userId ?? null;
   if (lastUserId !== undefined && id !== lastUserId) {
     membership.set(null);
-    salesItems.set([]);
+    cartUserId = id;
+    salesItems.set(readCart(id));
   }
+  cartUserId = id;
   lastUserId = id;
 });

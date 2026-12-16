@@ -1,281 +1,105 @@
 <script>
-  import { Translate, LocalizedUnitName } from "$services/language";
   import { link } from "svelte-navigator";
-  import ToastService from "$services/toast";
-  import { membership, salesItems } from "$services/store";
-  import Input from "$components/Form/Input.svelte";
-  import { onMount } from "svelte";
-  import UnitSelect from "$components/Form/UnitSelect.svelte";
-  import NumberInput from "$components/Form/NumberInput.svelte";
+  import { Translate } from "$services/language";
+  import { firstImage } from "$services/cart";
+  import BuyBox from "$components/Store/BuyBox.svelte";
 
-  export let detail;
-  export let product = undefined;
-  export let membershipName;
-  export let unit;
-  export let selectedUnit;
-  let productImage;
-  $: console.log(salesItem);
-  let salesItem = {};
-  salesItem.product = product._id;
-  salesItem.productNo = product.no;
-  salesItem.productName = product.name;
-  salesItem.cat = product?.cat?._id;
+  export let product;
 
-  salesItem.quantity = 0;
-
-  const salesItemAction = async () => {
-    if (product.price < 0.00000000001) {
-      ToastService.error($Translate("card.contactForPrice"));
-      return;
-    }
-
-    // if (salesItem.quantity * selectedUnit?.number > product.stockCount) {
-    //   ToastService.success("Bu ürünle ilgili stok sorunuz");
-    //   salesItem.quantity = Math.floor(
-    //     product.stockCount / selectedUnit?.number
-    //   );
-    //   console.log(salesItem.quantity, "calculated quantity");
-    // }
-    salesItem.total = salesItem.quantity * selectedUnit?.number * product.price;
-    salesItem.price = product.price;
-    salesItem.total = Number(salesItem.total.toFixed(2));
-    salesItem.totalNumber = salesItem.quantity * selectedUnit?.number;
-    salesItem.unit = selectedUnit?._id;
-    salesItem.unitName = selectedUnit?.name;
-    salesItem.unitNumber = selectedUnit?.number;
-    let index = $salesItems.findIndex((x) => x.product === salesItem.product);
-
-    if (index >= 0) {
-      if (salesItem.quantity == 0) {
-        {
-          $salesItems.splice(index, 1);
-          $salesItems = $salesItems;
-        }
-      } else {
-        $salesItems[index] = salesItem;
-      }
-    } else if (salesItem.quantity != 0) {
-      $salesItems = [...$salesItems, salesItem];
-    }
-  };
-
-  if (product.unit) {
-    findUnit(product.unit);
-  }
-  $: findPrices(product, $membership);
-
-  const findUnit = async (unit) => {
-    selectedUnit = product.units.find(({ _id }) => _id == unit);
-
-    if (salesItem && salesItem.quantity) {
-      salesItem.quantity = 0;
-      salesItemAction();
-    }
-  };
-
-  const plusItem = async () => {
-    if (!selectedUnit) {
-      ToastService.error($Translate("card.selectUnit"));
-      return;
-    }
-    salesItem.quantity = salesItem.quantity + 1;
-    salesItemAction();
-  };
-  const minusItem = async () => {
-    if (!selectedUnit) {
-      ToastService.error($Translate("card.selectUnit"));
-      return;
-    }
-    if (salesItem.quantity != 0) salesItem.quantity = salesItem.quantity - 1;
-    salesItemAction();
-  };
-
-  const findPrices = async () => {
-    product.price = 0;
-
-    product.prices.map((p, index) => {
-      if (p._id == $membership) {
-        product.price = p.price;
-        membershipName = p.name;
-      }
-    });
-  };
-  const findProductImage = async () => {
-  productImage = undefined;
-  productImage = await product.images.find((x) => x.order == 1);
-  if (!productImage) {
-    productImage = product.images[0];
-  }
-  console.log(productImage, "1");
-}
-
-findProductImage()
-
-  let unitsMap = {};
-  product?.units.map((_unit) => {
-    unitsMap[_unit?._id] = _unit;
-  });
-
-  $salesItems.map((item) => {
-    if (item?.product == product?._id) {
-      salesItem.quantity = item?.quantity;
-
-      unit = unitsMap[item?.unit]?._id;
-      selectedUnit = product.units.find(({ _id }) => _id == unit);
-    }
-  });
-
-  // product.prices.find(({_id})=>_id==$user.membership)
+  $: image = firstImage(product);
 </script>
 
-{#if product && product.units}
-  {#if !detail}
-    <div
-      class="flex flex-col hover:scale-105 transition-all h-[28rem] relative rounded-md shadow"
-    >
-      <a
-        use:link
-        href="/store/product/{product._id}"
-        class="bg-white border-1 border-b border-gray-300 my-4 flex justify-center items-center"
-      >
-        <img
-          class=" h-48 w-auto object-cover rounded-t-md"
-          src={productImage?.image
-            ? productImage?.image
-            : "/assets/img/gorsel.jpeg"}
-          alt=""
-        />
-      </a>
-      <div class=" w-full text-center xl:px-7 px-2 rounded-b-md">
-        <div class="h-16">
-          <h2 class="text-sm text-[#1c1e40] leading-4">
-            {product.no}
-          </h2>
-          <h2 class="text-md text-[#1c1e40] leading-5">
-            {product.name}
-          </h2>
-        </div>
-        <div class="text-black text-sm pt-3 h-16">
-          <div class="flex flex-col items-center justify-center">
-            <h3 class="text-lg">
-              {Number(product.price).toFixed(2)} €
-            </h3>
-          </div>
-        </div>
+<article class="card">
+  <a use:link href="/store/product/{product._id}" class="pic">
+    <img src={image || "/assets/img/gorsel.jpeg"} alt={product.name} loading="lazy" />
+    {#if product.campaign}<span class="badge">{$Translate("side.campaignBadge")}</span>{/if}
+  </a>
+  <div class="body">
+    <a use:link href="/store/product/{product._id}" class="title">
+      <span class="no">{product.no}</span>
+      <h3>{product.name}</h3>
+    </a>
+    <div class="buy"><BuyBox {product} /></div>
+  </div>
+</article>
 
-        <div class="mb-2">
-          <UnitSelect
-            bind:value={unit}
-            values={product.units}
-            title={$Translate("card.unit")}
-            valuesKey={"_id"}
-            isUnit={true}
-            labelFn={(u) => $LocalizedUnitName(u._id, u.name)}
-            valuesTitleKey={"name"}
-            customClass={"w-full focus:ring-0 ring-0 w-28 pr-0"}
-            change={() => {
-              findUnit(unit);
-            }}
-          />
-        </div>
-
-        <div class="flex justify-center items-center">
-          <button
-            class=" h-7 w-7 mr-2"
-            type="button"
-            on:click={() => minusItem()}
-            ><i
-              class="text-2xl hover:text-red-600 text-red-500 bi bi-dash-circle-fill ease-linear transition-all duration-150"
-            />
-          </button>
-          <div class="relative">
-            <NumberInput
-              integer
-              bind:value={salesItem.quantity}
-              customClass="appearance-none w-12 text-center"
-              required={false}
-              disabled={!unit}
-              input={() => {
-                salesItemAction();
-              }}
-            />
-          </div>
-          <button
-            class=" h-7 w-7 ml-2"
-            type="button"
-            on:click={() => plusItem()}
-            ><i
-              class=" text-2xl hover:text-green-600 text-green-500 bi bi-plus-circle-fill ease-linear transition-all duration-150"
-            />
-          </button>
-        </div>
-      </div>
-    </div>
-  {:else}
-    <div class="w-full h-full flex justify-center items-center">
-      <div class="h-72 text-center xl:px-7 px-2 py-2 rounded-b-md">
-        <div class="h-24">
-          <h2 class="text-xl text-[#1c1e40] leading-5">
-            {product.no}
-          </h2>
-          <h2 class="text-2xl text-[#1c1e40] leading-7">
-            {product.name}
-          </h2>
-        </div>
-        <div class="text-black text-md pt-3 h-16">
-          <div class="flex flex-col items-center justify-center">
-            <h3 class="text-xl">
-              {Number(product.price).toFixed(2)} €
-            </h3>
-          </div>
-        </div>
-
-        <div class="mb-2">
-          <UnitSelect
-            bind:value={unit}
-            values={product.units}
-            title={$Translate("card.unit")}
-            ww={"number"}
-            isUnit={true}
-            labelFn={(u) => $LocalizedUnitName(u._id, u.name)}
-            valuesKey={"_id"}
-            valuesTitleKey={"name"}
-            customClass={"w-full focus:ring-0 ring-0 text-md w-36 "}
-            change={() => {
-              findUnit(unit);
-            }}
-          />
-        </div>
-
-        <div class="flex justify-center items-center">
-          <button
-            class=" h-7 w-7 mr-2"
-            type="button"
-            on:click={() => minusItem()}
-            ><i
-              class="text-2xl hover:text-red-600 text-red-500 bi bi-dash-circle-fill ease-linear transition-all duration-150"
-            />
-          </button>
-          <div class="relative">
-            <Input
-              bind:value={salesItem.quantity}
-              customClass="appearance-none w-12 text-center"
-              required={false}
-              input={() => {
-                salesItemAction();
-              }}
-            />
-          </div>
-          <button
-            class=" h-7 w-7 ml-2"
-            type="button"
-            on:click={() => plusItem()}
-            ><i
-              class=" text-2xl hover:text-green-600 text-green-500 bi bi-plus-circle-fill ease-linear transition-all duration-150"
-            />
-          </button>
-        </div>
-      </div>
-    </div>
-  {/if}
-{/if}
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border: 1px solid #ece9e4;
+    border-radius: 16px;
+    overflow: hidden;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .card:hover {
+    border-color: #ddd8d1;
+    box-shadow: 0 10px 30px rgba(28, 26, 25, 0.08);
+  }
+  .pic {
+    position: relative;
+    overflow: hidden;
+    display: block;
+    aspect-ratio: 1 / 1;
+    background: #fff;
+    border-bottom: 1px solid #f1eee9;
+  }
+  .pic img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 14px;
+    transition: transform 0.3s;
+  }
+  .card:hover .pic img {
+    transform: scale(1.04);
+  }
+  .badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: #bc0d0d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px 14px;
+  }
+  .title {
+    flex: 1;
+  }
+  .no {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #9a928c;
+    letter-spacing: 0.03em;
+  }
+  h3 {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #1c1a19;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .title:hover h3 {
+    color: #bc0d0d;
+  }
+</style>

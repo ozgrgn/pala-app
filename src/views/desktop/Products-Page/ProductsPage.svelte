@@ -1,147 +1,260 @@
 <script>
-  import { link } from "svelte-navigator";
-  import { membership, search, campaign } from "$services/store";
-  import RestService from "$services/rest";
-  import { Translate } from "$services/language";
-console.log($membership,"membership")
-  let cats;
-
   import { useParams } from "svelte-navigator";
-
+  import { search, campaign, cats } from "$services/store";
+  import { Translate, LocalizedName } from "$services/language";
+  import { salesItems } from "$services/store";
+  import { money, cartTotals } from "$services/cart";
+  import RestService from "$services/rest";
   import Card from "./Card.svelte";
   import ProductsSide from "../ProductsSide.svelte";
-  import Select from "$components/Form/Select.svelte";
+
   const params = useParams();
-  let products=[];
-  let customerId;
-  let customers;
-  let limit = 12;
+  const LIMIT = 24;
+
+  let products = null;
+  let total = 0;
   let skip = 0;
-  let totalDataCount = 0;
+  let loading = false;
+  let seq = 0;
+  let lastKey = "";
 
-  const getProducts = async (prm, search, campaign) => {
-    window.scrollTo(0, 0);
-    products = undefined;
-    totalDataCount = undefined;
-
-    if (prm.catid == "all") {
-      prm.catid = undefined;
-    }
-
-    let response = await RestService.getProducts(
-      limit,
+  const load = async () => {
+    const mine = ++seq;
+    loading = true;
+    const cat = $params.catid && $params.catid !== "all" ? $params.catid : undefined;
+    const res = await RestService.getProducts(
+      LIMIT,
       skip,
       true,
-      prm.catid,
+      cat,
       undefined,
-      search,
-      campaign
+      $search || undefined,
+      $campaign || undefined
     );
-    products=[]
-    products = response["products"];
-    products=products.filter((product)=>product.prices.find((price)=>price._id==$membership && price.price && price.price>0 ))
-    totalDataCount = response["count"];
+    if (mine !== seq) return;
+    products = res?.status ? res.products || [] : [];
+    total = res?.status ? res.count || 0 : 0;
+    loading = false;
   };
-  $: getProducts($params, $search, $campaign);
-  $: {
-    if ($params) 
-    
-  {limit = 12;
-    skip = 0;}
+
+  // A new category, search or campaign filter starts from the first page
+  $: key = `${$params.catid}|${$search || ""}|${$campaign}`;
+  $: if (key !== lastKey) {
+    lastKey = key;
+    skip = 0;
+    load();
   }
-  const getCats = async () => {
-    let response = await RestService.getCats(undefined, undefined, true);
-    cats = response["cats"];
-  };
-  getCats();
 
-  const getCustomersByUserId = async () => {
-    let getCustomersByUserIdResponse = await RestService.getCustomersByUserId();
-    if (
-      getCustomersByUserIdResponse &&
-      getCustomersByUserIdResponse["status"]
-    ) {
-      customers = getCustomersByUserIdResponse["customers"];
-
-      if (customers && customers.length == 1) {
-        customerId = customers[0]._id;
-      }
-    }
-
+  const go = (p) => {
+    skip = p * LIMIT;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    load();
   };
 
-  getCustomersByUserId();
-  const ceilAndCalculate = () => {
-    if (Math.ceil(skip / limit) != Math.ceil(totalDataCount / limit) - 1) {
-      skip = skip + limit;
-      getProducts($params, $search, $campaign);
-    }
-  };
-  const pages = () => {
-    if (totalDataCount > limit) {
-      return new Array(Math.ceil(totalDataCount / limit));
-    } else {
-      return [1];
-    }
-  };
+  $: page = Math.floor(skip / LIMIT);
+  $: pageCount = Math.max(1, Math.ceil(total / LIMIT));
+  $: catName = $params.catid && $params.catid !== "all"
+    ? $LocalizedName(($cats || []).find((c) => c._id === $params.catid))
+    : $Translate("common.allProducts");
+  $: totals = cartTotals($salesItems);
 </script>
 
-<div
-  class="md:grid  md:grid-cols-5 lg:grid-cols-4 mt-5 gap-4 container mx-auto"
->
-  <div class="col-span-1 md:col-span-2 lg:col-span-1">
-    <ProductsSide bind:cats bind:customers bind:customerId />
-  </div>
-  <div class="col-span-3">
-    <div class=" grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {#if products && products[0]}
-        {#each products as product}
-          <div class="px-4 md:px-0">
-            <Card bind:product />
-          </div>
-        {/each}
+<div class="wrap">
+  <aside><ProductsSide catid={$params.catid} /></aside>
+
+  <main>
+    <div class="head">
+      <div>
+        <h1>{catName || "…"}</h1>
+        <p>
+          {#if $search}
+            “{$search}” · {total} {$Translate("list.results")}
+          {:else}
+            {total} {$Translate("list.products")}
+          {/if}
+          {#if $campaign}· {$Translate("side.campaign")}{/if}
+        </p>
+      </div>
+      {#if $search}
+        <button type="button" class="chip" on:click={() => search.set(null)}>
+          {$Translate("list.clearSearch")} <i class="bi bi-x" />
+        </button>
       {/if}
     </div>
-    {#if products && totalDataCount}
-      <div class="w-full ">
-        <div
-          class=" flex flex-row flex-wrap lg:flex-nowrap  gap-1 justify-center  items-center p-3"
-        >
-          <button
-            class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-            type="button"
-            on:click={() => {
-              skip != 0 ? (skip = skip - limit) : (skip = skip);
-              getProducts($params, $search, $campaign);
-            }}
-          >
-            {$Translate("Prev")}
-          </button>
-          {#each pages() as page, i}
-            <button
-              class="border {skip == limit * i
-                ? 'bg-[#6e6e85] text-white'
-                : 'bg-white text-blue-600 border-blue-600'} font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none "
-              class:hidden={i - skip / limit > 5 || skip / limit - i > 5}
-              type="button"
-              on:click={() => {
-                skip = limit * i;
-                getProducts($params, $search, $campaign);
-              }}
-            >
-              {i + 1}
-            </button>
-          {/each}
-          <button
-            on:click={ceilAndCalculate}
-            class="bg-[#6e6e85] text-white active:bg-orange-500 font-bold  text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none  "
-            type="button"
-            
-          >
-            {$Translate("Next")}
-          </button>
-        </div>
+
+    {#if products === null}
+      <div class="grid">
+        {#each Array(8) as _}<div class="ghost" />{/each}
       </div>
+    {:else if !products.length}
+      <div class="none">
+        <i class="bi bi-search" />
+        <b>{$Translate("list.empty")}</b>
+        <span>{$Translate("list.emptyHint")}</span>
+      </div>
+    {:else}
+      <div class="grid" class:dim={loading}>
+        {#each products as product (product._id)}
+          <Card {product} />
+        {/each}
+      </div>
+
+      {#if pageCount > 1}
+        <nav class="pager">
+          <button type="button" disabled={page === 0} on:click={() => go(page - 1)}><i class="bi bi-chevron-left" /></button>
+          {#each Array(pageCount) as _, i}
+            {#if i === 0 || i === pageCount - 1 || Math.abs(i - page) <= 2}
+              <button type="button" class:on={i === page} on:click={() => go(i)}>{i + 1}</button>
+            {:else if Math.abs(i - page) === 3}
+              <span>…</span>
+            {/if}
+          {/each}
+          <button type="button" disabled={page >= pageCount - 1} on:click={() => go(page + 1)}><i class="bi bi-chevron-right" /></button>
+        </nav>
+      {/if}
     {/if}
-  </div>
+  </main>
 </div>
+
+{#if totals.count}
+  <a href="#cart" class="fab">
+    <i class="bi bi-bag" /> {totals.count} · {money(totals.net)}
+  </a>
+{/if}
+
+<style>
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 12px 48px;
+  }
+  @media (min-width: 900px) {
+    .wrap {
+      grid-template-columns: 290px 1fr;
+    }
+  }
+  aside {
+    order: 2;
+  }
+  @media (min-width: 900px) {
+    aside {
+      order: 0;
+    }
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #1c1a19;
+    letter-spacing: -0.01em;
+  }
+  .head p {
+    font-size: 13.5px;
+    color: #8a827c;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid #ddd8d1;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #fff;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+    transition: opacity 0.15s;
+  }
+  .grid.dim {
+    opacity: 0.5;
+  }
+  .ghost {
+    height: 400px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, #f3f0ec, #faf8f5, #f3f0ec);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  .none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 64px 16px;
+    background: #fff;
+    border: 1px solid #ece9e4;
+    border-radius: 16px;
+    color: #8a827c;
+    text-align: center;
+  }
+  .none i {
+    font-size: 28px;
+    color: #c9c2bb;
+  }
+  .none b {
+    color: #1c1a19;
+  }
+  .pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    margin-top: 24px;
+  }
+  .pager button {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid #ece9e4;
+    background: #fff;
+    font-weight: 700;
+    color: #3a3533;
+  }
+  .pager button.on {
+    background: #1c1a19;
+    border-color: #1c1a19;
+    color: #fff;
+  }
+  .pager button:disabled {
+    opacity: 0.4;
+  }
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #bc0d0d;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 10px 24px rgba(188, 13, 13, 0.35);
+  }
+  @media (min-width: 900px) {
+    .fab {
+      display: none;
+    }
+  }
+</style>
