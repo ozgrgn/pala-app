@@ -53,6 +53,7 @@
   import Sidebar from "./Sidebar.svelte";
   import Catalog from "../pala-catalog/Catalog.svelte";
   import CatalogImages from "./pala-catalogImage/CatalogImages.svelte";
+  import CatalogShares from "./pala-catalogShare/CatalogShares.svelte";
   import CreateCatalogImage from "./pala-catalogImage/CreateCatalogImage.svelte";
   import UpdateCatalogImage from "./pala-catalogImage/UpdateCatalogImage.svelte";
   import UpdateProducts from "./pala-updatePrice/UpdateProducts.svelte";
@@ -214,6 +215,7 @@
            <Route path="create-catalogImage" component={CreateCatalogImage} />
  
            <Route path="catalogImages" component={CatalogImages} />
+           <Route path="catalog-shares" component={CatalogShares} />
            <Route path="updateProducts" component={UpdateProducts} />
 
         </Router>

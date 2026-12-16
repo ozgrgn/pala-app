@@ -7,7 +7,7 @@
   import RestService from "$services/rest";
   import ToastService from "$services/toast";
   import { lang } from "$services/store";
-  import { paginate } from "$services/catalogLayout";
+  import { paginate, firstSectionPage } from "$services/catalogLayout";
   import Image from "$components/Form/Image.svelte";
   import CatalogPageView from "./CatalogPageView.svelte";
 
@@ -76,7 +76,10 @@
       ...s,
       blocks: s.blocks.filter((b) => b.kind !== "product" || !isHidden(b.product)),
     }));
-  $: layout = paginate(printable);
+  // Same page numbers as the PDF: opening images and the contents page come first.
+  let introCount = 0;
+  RestService.getCatalogImages().then((r) => (introCount = (r?.catalogImages || []).filter((c) => c.place === "Giriş").length));
+  $: layout = paginate(printable, { startPage: firstSectionPage(introCount) });
   $: selectedPages = layout.pages.filter((p) => p.section._id === selectedId);
   $: sectionNo = new Map(layout.toc.map((t, i) => [t.section._id, i + 1]));
   $: totalPages = layout.pages.length;

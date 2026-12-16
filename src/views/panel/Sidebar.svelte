@@ -125,6 +125,11 @@
           href={"/catalog/preview"}
         />
         <SideMenuButton
+          icon={"bi bi-share"}
+          title={"Katalog Paylaşım Linkleri"}
+          href={"/panel/catalog-shares"}
+        />
+        <SideMenuButton
           icon={"bi bi-gear"}
           title={"Eski Katalog Builder"}
           href={"/catalog"}

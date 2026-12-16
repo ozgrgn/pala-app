@@ -115,7 +115,12 @@
     "catalog.priceNote": "Fiyatlar euro cinsinden net fiyattır, KDV hariç.",
     "catalog.company": "Pala Export GmbH, Duisburg",
     "catalog.toc": "İçindekiler",
-    "catalog.page": "Sayfa"
+    "catalog.page": "Sayfa",
+    "share.title": "Ürün kataloğu",
+    "share.download": "PDF indir",
+    "share.preparing": "PDF hazırlanıyor…",
+    "share.notFound": "Bu katalog linki geçerli değil. Lütfen size linki gönderen kişiden yenisini isteyin.",
+    "share.pdfError": "PDF hazırlanamadı. Birazdan tekrar deneyin."
   },
   "de": {
     "Add": "Hinzufügen",
@@ -233,6 +238,11 @@
     "catalog.priceNote": "Nettopreise in Euro, zzgl. MwSt.",
     "catalog.company": "Pala Export GmbH, Duisburg",
     "catalog.toc": "Inhalt",
-    "catalog.page": "Seite"
+    "catalog.page": "Seite",
+    "share.title": "Produktkatalog",
+    "share.download": "PDF herunterladen",
+    "share.preparing": "PDF wird erstellt…",
+    "share.notFound": "Dieser Katalog-Link ist nicht gültig. Bitte fordern Sie beim Absender einen neuen Link an.",
+    "share.pdfError": "Das PDF konnte nicht erstellt werden. Bitte versuchen Sie es gleich noch einmal."
   }
 }

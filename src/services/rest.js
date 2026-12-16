@@ -123,6 +123,13 @@ const getCatalogSections = (visibleOnly, tokenType = "admin") => {
   if (visibleOnly) data.visibleOnly = true;
   return Http.get(`${ENV.API_URL}/catalogSection`, data, tokenType);
 };
+// Catalog share links
+const getSharedCatalog = (token, print) =>
+  Http.get(`${ENV.API_URL}/catalogShare/public/${token}`, print ? { print: true } : {});
+const buildSharedCatalogPdf = (token) => Http.post(`${ENV.API_URL}/catalogShare/public/${token}/pdf`, {});
+const getCatalogShares = () => Http.get(`${ENV.API_URL}/catalogShare`, {}, "admin");
+const createCatalogShare = (data) => Http.post(`${ENV.API_URL}/catalogShare`, data, "admin");
+const revokeCatalogShare = (shareId) => Http.put(`${ENV.API_URL}/catalogShare/${shareId}/revoke`, {}, "admin");
 const getCatalogSection = (sectionId) =>
   Http.get(`${ENV.API_URL}/catalogSection/${sectionId}`, {}, "admin");
 const addCatalogSection = (data) => Http.post(`${ENV.API_URL}/catalogSection`, data, "admin");
@@ -617,6 +624,11 @@ export default {
   getCats,
   getCatalogSections,
   getCatalogSection,
+  getSharedCatalog,
+  buildSharedCatalogPdf,
+  getCatalogShares,
+  createCatalogShare,
+  revokeCatalogShare,
   addCatalogSection,
   updateCatalogSection,
   reorderCatalogSections,

@@ -2,7 +2,7 @@
   // Preview of the block-based catalog (new CatalogSection model).
   // Read-only: nothing here is saved. The demo toggles only change what is drawn.
   import RestService from "$services/rest";
-  import { paginate } from "$services/catalogLayout";
+  import { paginate, firstSectionPage } from "$services/catalogLayout";
   import { lang } from "$services/store";
   import CatalogPageView from "./CatalogPageView.svelte";
   import TocPage from "./design/TocPage.svelte";
@@ -55,7 +55,10 @@
     }
     return { ...s, blocks };
   });
-  $: layout = paginate(drawn);
+  // Same page numbers as the PDF: opening images and the contents page come first.
+  let introCount = 0;
+  RestService.getCatalogImages().then((r) => (introCount = (r?.catalogImages || []).filter((c) => c.place === "Giriş").length));
+  $: layout = paginate(drawn, { startPage: firstSectionPage(introCount) });
   $: sectionNo = new Map(layout.toc.map((t, i) => [t.section._id, i + 1]));
   $: oldPageCount = sections.reduce((n, s) => n + (s.legacyPages?.length || 0), 0);
 

@@ -7,6 +7,10 @@
 // "pageBreak" blocks end the current page. Every section starts on a new page.
 
 export const CELLS_PER_PAGE = 4;
+
+// Printed order: opening images, table of contents, sections, closing images.
+// Page numbers are physical PDF pages, so "page 24" in the contents is page 24 in any PDF viewer.
+export const firstSectionPage = (introCount = 0) => introCount + 2;
 const COLUMNS = 2;
 
 const span = (block) => (block.size === "page" ? CELLS_PER_PAGE : block.size === "row" ? COLUMNS : 1);

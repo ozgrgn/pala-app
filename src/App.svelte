@@ -14,6 +14,7 @@
   import CatalogPdf from "./views/pala-catalog/CatalogPdf.svelte";
   import CatalogPreview from "./views/pala-catalog/CatalogPreview.svelte";
   import CatalogSectionBuilder from "./views/pala-catalog/CatalogSectionBuilder.svelte";
+  import SharedCatalog from "./views/pala-catalog/SharedCatalog.svelte";
 
 
   onMount(() => {
@@ -36,6 +37,7 @@
   <Route path="catalog/pdf" component={CatalogPdf} />
   <Route path="catalog/preview" component={CatalogPreview} />
   <Route path="catalog/builder" component={CatalogSectionBuilder} />
+  <Route path="k/:token" let:params><SharedCatalog token={params.token} /></Route>
 
   <Route path="test/*" component={Test} />
 
