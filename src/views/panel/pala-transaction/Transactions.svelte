@@ -86,8 +86,8 @@
   <table class="lp-table">
     <thead>
       <tr>
-        <th>No</th><th>Tarih</th><th>Firma</th><th>Fiyat grubu</th><th>Durum</th>
-        <th class="r">Net</th><th class="r">KDV</th><th class="r">Toplam</th><th />
+        <th>No</th><th>Tarih</th><th>Firma</th><th class="hide-sm">Fiyat grubu</th><th>Durum</th>
+        <th class="r hide-sm">Net</th><th class="r hide-sm">KDV</th><th class="r">Toplam</th><th />
       </tr>
     </thead>
     <tbody>
@@ -99,10 +99,10 @@
             <span class="sub">{moment(x.date).format("HH:mm")}</span>
           </td>
           <td class="strong">{company(x)}</td>
-          <td>{x.membership?.name || "—"}</td>
+          <td class="hide-sm">{x.membership?.name || "—"}</td>
           <td><span class="pill {phaseOf(x).tone}">{phaseOf(x).name}</span></td>
-          <td class="r mono nw">{money(x.total)}</td>
-          <td class="r mono nw muted">{money(x.kdv)}</td>
+          <td class="r mono nw hide-sm">{money(x.total)}</td>
+          <td class="r mono nw muted hide-sm">{money(x.kdv)}</td>
           <td class="r mono nw strong">{money(Number(x.total) + Number(x.kdv || 0))}</td>
           <td>
             <div class="acts" on:click|stopPropagation>

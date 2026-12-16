@@ -61,7 +61,7 @@
 
   <table class="lp-table">
     <thead>
-      <tr><th>Birim</th><th>Not</th><th>Durum</th><th /></tr>
+      <tr><th>Birim</th><th class="hide-sm">Not</th><th>Durum</th><th /></tr>
     </thead>
     <tbody>
       {#each shown as x (x._id)}
@@ -70,7 +70,7 @@
             <span class="strong">{x.name}</span>
             {#if x.nameDe}<span class="sub">{x.nameDe}</span>{/if}
           </td>
-          <td class="muted">{x.note || "—"}</td>
+          <td class="muted hide-sm">{x.note || "—"}</td>
           <td><span class="pill {x.isActive ? 'green' : 'gray'}">{x.isActive ? "Aktif" : "Pasif"}</span></td>
           <td>
             {#if locked(x)}

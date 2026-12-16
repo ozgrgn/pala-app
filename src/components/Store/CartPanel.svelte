@@ -106,6 +106,7 @@
 
 <style>
   .cart {
+    scroll-margin-top: 90px;
     background: #fff;
     border: 1px solid #ece9e4;
     border-radius: 16px;

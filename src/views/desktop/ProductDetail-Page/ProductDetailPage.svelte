@@ -85,7 +85,7 @@
 <style>
   .wrap {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     max-width: 1320px;
     margin: 0 auto;
@@ -93,7 +93,7 @@
   }
   @media (min-width: 900px) {
     .wrap {
-      grid-template-columns: 290px 1fr;
+      grid-template-columns: 290px minmax(0, 1fr);
     }
   }
   aside {

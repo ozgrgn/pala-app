@@ -68,7 +68,7 @@
                   <tr>
                     <th>{$Translate("history.product")}</th>
                     <th>{$Translate("history.quantity")}</th>
-                    <th class="r">{$Translate("history.unitPrice")}</th>
+                    <th class="r hide-sm">{$Translate("history.unitPrice")}</th>
                     <th class="r">{$Translate("history.total")}</th>
                   </tr>
                 </thead>
@@ -77,7 +77,7 @@
                     <tr>
                       <td><span class="pno">{l.productNo || ""}</span> {l.productName}</td>
                       <td>{$FormatQuantity(l)}</td>
-                      <td class="r">{money(l.price)}</td>
+                      <td class="r hide-sm">{money(l.price)}</td>
                       <td class="r strong">{money(l.total)}</td>
                     </tr>
                   {/each}
@@ -169,10 +169,34 @@
   @media (max-width: 640px) {
     .row {
       grid-template-columns: auto 1fr auto;
-      row-gap: 6px;
+      row-gap: 4px;
+      padding: 12px 14px;
     }
-    .co,
+    .date {
+      grid-column: 2;
+      text-align: right;
+    }
+    .co {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      font-size: 13px;
+    }
+    .pill {
+      grid-row: 1;
+      grid-column: 3;
+    }
+    .sum {
+      grid-row: 2;
+      grid-column: 3;
+      text-align: right;
+    }
     .chev {
+      display: none;
+    }
+    .lines {
+      padding: 0 14px 14px;
+    }
+    .hide-sm {
       display: none;
     }
   }

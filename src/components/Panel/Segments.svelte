@@ -26,6 +26,9 @@
 
 <style>
   .seg {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
     display: inline-flex;
     align-items: center;
     gap: 2px;

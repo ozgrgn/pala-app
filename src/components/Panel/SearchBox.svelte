@@ -54,7 +54,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 240px;
+    min-width: min(240px, 100%);
     flex: 1;
     max-width: 360px;
   }

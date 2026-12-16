@@ -133,9 +133,10 @@
   }
   .fp-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 16px;
+    gap: 12px 16px;
     padding: 22px 28px 18px;
     border-bottom: 1px solid #f0ece6;
   }
@@ -285,5 +286,28 @@
     .fp :global(.span-4) { grid-column: span 4; }
     .fp :global(.span-3) { grid-column: span 3; }
     .fp :global(.span-2) { grid-column: span 2; }
+  }
+  /* Phones: less padding, buttons share the footer width */
+  @media (max-width: 600px) {
+    .fp-head,
+    .fp-body,
+    .fp-foot {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .fp-head > div {
+      flex-basis: 100%;
+    }
+    .fp-status {
+      flex: 1 1 100%;
+    }
+    .fp-actions {
+      flex: 1;
+    }
+    .fp-actions .fp-btn {
+      flex: 1;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
   }
 </style>

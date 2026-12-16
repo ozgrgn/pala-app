@@ -121,6 +121,18 @@
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 12px;
   }
+  @media (max-width: 600px) {
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      padding: 12px;
+    }
+    .stat b {
+      font-size: 24px;
+    }
+  }
   .stat {
     padding: 14px 18px;
     border-radius: 8px;

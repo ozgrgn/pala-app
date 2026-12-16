@@ -58,13 +58,13 @@
 
   <table class="lp-table">
     <thead>
-      <tr><th>Grup</th><th>Not</th><th>Durum</th><th /></tr>
+      <tr><th>Grup</th><th class="hide-sm">Not</th><th>Durum</th><th /></tr>
     </thead>
     <tbody>
       {#each shown as x (x._id)}
         <tr class="link" on:click={() => edit(x)}>
           <td class="strong">{x.name}</td>
-          <td class="muted">{x.note || "—"}</td>
+          <td class="muted hide-sm">{x.note || "—"}</td>
           <td><span class="pill {x.isActive ? 'green' : 'gray'}">{x.isActive ? "Aktif" : "Pasif"}</span></td>
           <td>
             <div class="acts" on:click|stopPropagation>

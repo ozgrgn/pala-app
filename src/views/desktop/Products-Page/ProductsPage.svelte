@@ -1,5 +1,5 @@
 <script>
-  import { useParams } from "svelte-navigator";
+  import { useParams, link } from "svelte-navigator";
   import { search, campaign, cats } from "$services/store";
   import { Translate, LocalizedName } from "$services/language";
   import { salesItems } from "$services/store";
@@ -57,12 +57,33 @@
     ? $LocalizedName(($cats || []).find((c) => c._id === $params.catid))
     : $Translate("common.allProducts");
   $: totals = cartTotals($salesItems);
+
+  // Phones get the search box and a row of category chips above the grid
+  let term = $search || "";
+  const submitSearch = () => search.set(term.trim() || null);
 </script>
 
 <div class="wrap">
   <aside><ProductsSide catid={$params.catid} /></aside>
 
   <main>
+    <div class="mbar">
+      <form class="msearch" on:submit|preventDefault={submitSearch}>
+        <i class="bi bi-search" />
+        <input type="search" bind:value={term} placeholder={$Translate("search.placeholder")} />
+        <button type="submit">{$Translate("search.button")}</button>
+      </form>
+      <div class="chips">
+        <a use:link href="/store/category/all" class:on={!$params.catid || $params.catid === "all"}>{$Translate("common.all")}</a>
+        {#each $cats || [] as c (c._id)}
+          <a use:link href="/store/category/{c._id}" class:on={c._id === $params.catid}>{$LocalizedName(c)}</a>
+        {/each}
+        <button type="button" class:on={$campaign} on:click={() => campaign.set(!$campaign)}>
+          <i class="bi bi-tag" /> {$Translate("side.campaignBadge")}
+        </button>
+      </div>
+    </div>
+
     <div class="head">
       <div>
         <h1>{catName || "…"}</h1>
@@ -125,7 +146,7 @@
 <style>
   .wrap {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     max-width: 1320px;
     margin: 0 auto;
@@ -133,7 +154,7 @@
   }
   @media (min-width: 900px) {
     .wrap {
-      grid-template-columns: 290px 1fr;
+      grid-template-columns: 290px minmax(0, 1fr);
     }
   }
   aside {
@@ -171,10 +192,94 @@
     font-size: 13px;
     background: #fff;
   }
+  .mbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (min-width: 900px) {
+    .mbar {
+      display: none;
+    }
+  }
+  .msearch {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #ece9e4;
+    border-radius: 14px;
+  }
+  .msearch i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9a928c;
+  }
+  .msearch input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: 8px 8px 8px 32px;
+    font-size: 16px;
+  }
+  .msearch input:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  .msearch button {
+    background: #1c1a19;
+    color: #fff;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin: 0 -12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chips a,
+  .chips button {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #ece9e4;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3a3533;
+    white-space: nowrap;
+  }
+  .chips .on {
+    background: #bc0d0d;
+    border-color: #bc0d0d;
+    color: #fff;
+  }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (min-width: 600px) {
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+  }
+  .grid {
     transition: opacity 0.15s;
   }
   .grid.dim {

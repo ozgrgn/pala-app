@@ -107,12 +107,12 @@
 
   <table class="lp-table">
     <thead>
-      <tr><th>No</th><th>Firma</th><th>Kullanıcı</th><th>Fiyat grubu</th><th>Durum</th><th /></tr>
+      <tr><th class="hide-sm">No</th><th>Firma</th><th class="hide-sm">Kullanıcı</th><th class="hide-sm">Fiyat grubu</th><th>Durum</th><th /></tr>
     </thead>
     <tbody>
       {#each items as x (x._id)}
         <tr class="link" on:click={() => edit(x)}>
-          <td class="mono muted nw">{x.no || "—"}</td>
+          <td class="mono muted nw hide-sm">{x.no || "—"}</td>
           <td>
             <span class="strong">{x.name}</span>
             <span class="sub">
@@ -120,7 +120,7 @@
               {#if x.phone}· {x.phone}{/if}
             </span>
           </td>
-          <td>
+          <td class="hide-sm">
             {#if x.user}
               <span>{x.user.fullName || "—"}</span>
               <span class="sub">{x.user.phone || x.user.email || ""}</span>
@@ -128,7 +128,7 @@
               <span class="muted">Kullanıcı yok</span>
             {/if}
           </td>
-          <td>{groupName(x.user?.membership) || "—"}</td>
+          <td class="hide-sm">{groupName(x.user?.membership) || "—"}</td>
           <td>
             {#if x.pending}
               <span class="nw" on:click|stopPropagation>

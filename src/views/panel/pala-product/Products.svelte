@@ -154,8 +154,8 @@
   <table class="lp-table">
     <thead>
       <tr>
-        <th /><th>No</th><th>Ürün</th><th class="c">Sıra</th>
-        <th>Mağaza</th><th>Katalog</th><th>Kampanya</th><th />
+        <th /><th>No</th><th>Ürün</th><th class="c hide-sm">Sıra</th>
+        <th>Mağaza</th><th class="hide-sm">Katalog</th><th>Kampanya</th><th />
       </tr>
     </thead>
     <tbody>
@@ -173,9 +173,9 @@
             <span class="strong">{x.name}</span>
             <span class="sub">{[x.cat?.name, x.brand?.name].filter(Boolean).join(" · ") || "Kategori yok"}</span>
           </td>
-          <td class="c mono muted">{x.order ?? "—"}</td>
+          <td class="c mono muted hide-sm">{x.order ?? "—"}</td>
           <td><span class="pill {x.isActive ? 'green' : 'gray'}">{x.isActive ? "Mağazada" : "Gizli"}</span></td>
-          <td><span class="pill {x.catalogActive ? 'green' : 'gray'}">{x.catalogActive ? "Katalogda" : "Dışında"}</span></td>
+          <td class="hide-sm"><span class="pill {x.catalogActive ? 'green' : 'gray'}">{x.catalogActive ? "Katalogda" : "Dışında"}</span></td>
           <td on:click|stopPropagation>
             <button
               type="button"

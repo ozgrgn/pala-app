@@ -26,7 +26,7 @@
 </script>
 
 <div class="side">
-  <form class="box search" on:submit|preventDefault={submit}>
+  <form class="box search desk" on:submit|preventDefault={submit}>
     <i class="bi bi-search" />
     <input type="search" bind:value={term} placeholder={$Translate("search.placeholder")} />
     {#if term}
@@ -35,7 +35,7 @@
     <button type="submit" class="go">{$Translate("search.button")}</button>
   </form>
 
-  <nav class="box cats">
+  <nav class="box cats desk">
     <h2>{$Translate("side.categories")}</h2>
     <a use:link href="/store/category/all" class:on={catid === "all" || (!catid && $location.pathname.includes("/category"))}>
       {$Translate("common.all")}
@@ -58,6 +58,11 @@
     flex-direction: column;
     gap: 14px;
     height: 100%;
+  }
+  @media (max-width: 899px) {
+    .desk {
+      display: none !important;
+    }
   }
   .box {
     background: #fff;

@@ -1,23 +1,34 @@
 <script>
-  import { panelDrawer, user } from "$services/store";
+  import { panelDrawer } from "$services/store";
+  import { useLocation } from "svelte-navigator";
   import SideMenuButton from "./SideMenuButton.svelte";
+
+  // Below this width the menu floats over the page instead of pushing it
+  const NARROW = 768;
+  const location = useLocation();
 
   let innerWidth;
   let oldInnerWidth;
   $: {
     if (oldInnerWidth != innerWidth) {
-      if (innerWidth < 800 && $panelDrawer) {
-        panelDrawer.set(false);
-      }
-      if (innerWidth > 800 && !$panelDrawer) {
-        panelDrawer.set(true);
-      }
+      if (innerWidth < NARROW && $panelDrawer) panelDrawer.set(false);
+      if (innerWidth >= NARROW && !$panelDrawer) panelDrawer.set(true);
     }
     oldInnerWidth = innerWidth;
   }
+  // On phones, opening a page closes the menu
+  let lastPath;
+  $: if ($location.pathname !== lastPath) {
+    if (lastPath !== undefined && innerWidth < NARROW) panelDrawer.set(false);
+    lastPath = $location.pathname;
+  }
+  $: overlay = $panelDrawer && innerWidth < NARROW;
 </script>
 
 <svelte:window bind:innerWidth />
+{#if overlay}
+  <div class="backdrop non-printable" on:click={() => panelDrawer.set(false)} />
+{/if}
 <div
   class="fixed transition-all z-[99999] non-printable
   {!$panelDrawer ? 'w-0 hidden' : ''}
@@ -132,6 +143,12 @@
 </div>
 
 <style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: rgba(28, 26, 25, 0.45);
+  }
   .side {
     height: 100%;
     border-right: 1px solid #e4e2dd;

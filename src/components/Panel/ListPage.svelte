@@ -183,6 +183,16 @@
     box-shadow: 0 1px 2px rgba(28, 26, 25, 0.06), 0 10px 30px rgba(28, 26, 25, 0.08);
     overflow: hidden;
   }
+  @media (max-width: 600px) {
+    .lp-tools,
+    .lp-foot {
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .lp-title h1 {
+      font-size: 19px;
+    }
+  }
   .lp-tools {
     display: flex;
     align-items: center;
@@ -314,6 +324,11 @@
   }
   .lp :global(.lp-table tbody tr.link) {
     cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    .lp :global(.lp-table .hide-sm) {
+      display: none;
+    }
   }
   .lp :global(.lp-table .r) {
     text-align: right;

@@ -82,7 +82,7 @@
 
   <table class="lp-table">
     <thead>
-      <tr><th>Kullanıcı</th><th>Telefon</th><th>Fiyat grubu</th><th>Giriş</th><th /></tr>
+      <tr><th>Kullanıcı</th><th class="hide-sm">Telefon</th><th>Fiyat grubu</th><th>Giriş</th><th /></tr>
     </thead>
     <tbody>
       {#each items as x (x._id)}
@@ -91,7 +91,7 @@
             <span class="strong">{x.fullName || "—"}</span>
             <span class="sub">{x.email}</span>
           </td>
-          <td class="nw mono">{x.phone || "—"}</td>
+          <td class="nw mono hide-sm">{x.phone || "—"}</td>
           <td>
             {#if x.membership?.name}
               {x.membership.name}

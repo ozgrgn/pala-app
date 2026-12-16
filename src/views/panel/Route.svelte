@@ -127,7 +127,7 @@
     <div
       class="
       {!$panelDrawer ? 'ml-0' : ''}
-      {$panelDrawer ? 'ml-[18rem]' : ''}
+      {$panelDrawer ? 'md:ml-[18rem]' : ''}
        transition-all flex flex-col"
     >
       <!-- Header band: page cards overlap its lower part (-m-24 below). -->

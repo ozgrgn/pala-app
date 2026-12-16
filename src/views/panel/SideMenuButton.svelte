@@ -1,5 +1,5 @@
 <script>
-  import { useLocation } from "svelte-navigator";
+  import { useLocation, link } from "svelte-navigator";
   export let icon;
   export let title;
   export let href;
@@ -9,7 +9,7 @@
   $: active = $location.pathname === href || $location.pathname.startsWith(href + "/");
 </script>
 
-<a {href} class="item" class:active>
+<a {href} use:link class="item" class:active>
   <i class={icon} />
   <span>{title}</span>
 </a>
