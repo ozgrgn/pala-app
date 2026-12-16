@@ -21,11 +21,11 @@ let userInfo
 
   const updateUser = async () => {
     userInfo
-    if (userInfo.phone.replace(/\s/g, "").length < 10) {
+    if ((userInfo.phone || "").replace(/\s/g, "").length < 10) {
       ToastService.error($Translate("member.phoneCheck"));
       return;
     }
-    let response = await RestService.updateUser($user.userId, userInfo);
+    let response = await RestService.updateOwnUser($user.userId, userInfo);
     if (response["status"]) {
       ToastService.success($Translate("Successfully-completed"));
       navigate("/store");

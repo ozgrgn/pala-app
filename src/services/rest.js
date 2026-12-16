@@ -504,6 +504,11 @@ const addUser = (data) => {
   return Http.post(`${ENV.API_URL}/user`, data, "admin");
 };
 
+// Store side: a customer edits their own account with the user token
+const updateOwnUser = (userId, data) => {
+  return Http.patch(`${ENV.API_URL}/user/${userId}`, { user: data }, "user");
+};
+
 const updateUser = (userId, data) => {
   return Http.patch(
     `${ENV.API_URL}/user/${userId}`,
@@ -679,6 +684,7 @@ export default {
   getUser,
   addUser,
   updateUser,
+  updateOwnUser,
   deleteUser,
   //Products
   getProducts,
