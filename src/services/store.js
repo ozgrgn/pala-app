@@ -1,18 +1,36 @@
 import { writable } from "svelte/store";
 
+// "Remember me": a remembered login lasts REMEMBER_DAYS; otherwise it ends when the
+// browser is closed. A session cookie marks the browser session (shared by all tabs,
+// cleared on browser exit). Logins saved before this existed carry no flag and are kept.
+const REMEMBER_DAYS = 30;
+const liveCookie = (key) => `pala_${key}_session=1`;
 
-const _user = localStorage.getItem("user") && localStorage.getItem("user") != "null"
-  ? JSON.parse(localStorage.getItem("user"))
-  : null
-export const user = writable(_user);
+const restoreLogin = (key) => {
+  const raw = localStorage.getItem(key);
+  const value = raw && raw !== "null" ? JSON.parse(raw) : null;
+  if (!value || value.remember === undefined) return value;
+  const alive = value.remember
+    ? value.rememberUntil > Date.now()
+    : document.cookie.split("; ").includes(liveCookie(key));
+  if (alive) return value;
+  localStorage.removeItem(key);
+  return null;
+};
+
+// Fields to merge into a fresh login, e.g. admin.set({ ...data, ...loginLifetime("admin", remember) }).
+export const loginLifetime = (key, remember) => {
+  if (remember) return { remember: true, rememberUntil: Date.now() + REMEMBER_DAYS * 864e5 };
+  document.cookie = `${liveCookie(key)}; path=/; SameSite=Lax`;
+  return { remember: false };
+};
+
+export const user = writable(restoreLogin("user"));
 user.subscribe((value) => {
   localStorage.setItem("user", JSON.stringify(value));
 });
 
-const _admin = localStorage.getItem("admin") && localStorage.getItem("admin") != "null"
-  ? JSON.parse(localStorage.getItem("admin"))
-  : null
-export const admin = writable(_admin);
+export const admin = writable(restoreLogin("admin"));
 admin.subscribe((value) => {
   localStorage.setItem("admin", JSON.stringify(value));
 });
