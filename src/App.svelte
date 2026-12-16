@@ -10,7 +10,6 @@
   import DesktopRoutes from "./views/desktop/Route.svelte";
   import AdminRoute from "./views/panel/Route.svelte";
   import CatalogIndex from "./views/pala-catalog/CatalogIndex.svelte";
-  import Test from "./views/pala-catalog/test.svelte";
   import CatalogPdf from "./views/pala-catalog/CatalogPdf.svelte";
   import CatalogPreview from "./views/pala-catalog/CatalogPreview.svelte";
   import CatalogSectionBuilder from "./views/pala-catalog/CatalogSectionBuilder.svelte";
@@ -38,7 +37,5 @@
   <Route path="catalog/preview" component={CatalogPreview} />
   <Route path="catalog/builder" component={CatalogSectionBuilder} />
   <Route path="k/:token" let:params><SharedCatalog token={params.token} /></Route>
-
-  <Route path="test/*" component={Test} />
 
 </Router>

@@ -126,16 +126,6 @@
           title={"Katalog Paylaşım Linkleri"}
           href={"/panel/catalog-shares"}
         />
-        <SideMenuButton
-          icon={"bi bi-gear"}
-          title={"Eski Katalog Builder"}
-          href={"/catalog"}
-        />
-        <SideMenuButton
-          icon={"bi bi-file-earmark-pdf"}
-          title={"Katalog"}
-          href={"/catalog/pdf"}
-        />
       </div>
     </div>
   </div>
