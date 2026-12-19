@@ -115,7 +115,7 @@ const getCatalogPages = (limit, skip, isActive, category, visibleOnly) => {
   if (category) {
     data.category = category;
   }
-  return Http.get(`${ENV.API_URL}/catalogPage`, { ...data });
+  return Http.get(`${ENV.API_URL}/catalogPage`, { ...data }, "admin");
 };
 // Block-based catalog (new model). tokenType "admin" returns every price group.
 const getCatalogSections = (visibleOnly, tokenType = "admin") => {
