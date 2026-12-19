@@ -1,8 +1,10 @@
 <script>
   import { useParams, link } from "svelte-navigator";
   import RestService from "$services/rest";
-  import { Translate, LocalizedName } from "$services/language";
+  import { Translate, LocalizedName, LocalizedUnitName } from "$services/language";
+  import { orderUnits } from "$services/cart";
   import BuyBox from "$components/Store/BuyBox.svelte";
+  import Card from "../Products-Page/Card.svelte";
   import ProductsSide from "../ProductsSide.svelte";
 
   const params = useParams();
@@ -10,6 +12,8 @@
   let product = null;
   let failed = false;
   let active = 0;
+  let related = [];
+  let relatedFor = null;
 
   const load = async (id) => {
     product = null;
@@ -25,6 +29,19 @@
     .filter((i) => i?.image)
     .sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
   $: catId = product?.cat?._id || product?.cat;
+  // Packaging only: a unit of a single piece says nothing new
+  $: units = product ? orderUnits(product).filter((u) => Number(u.number) > 1) : [];
+
+  // Other products from the same category, loaded once per product
+  const loadRelated = async (p, cat) => {
+    relatedFor = p._id;
+    related = [];
+    if (!cat) return;
+    const res = await RestService.getProducts(9, 0, true, cat);
+    if (relatedFor !== p._id) return;
+    related = (res?.status ? res.products || [] : []).filter((x) => x._id !== p._id).slice(0, 4);
+  };
+  $: if (product && product._id !== relatedFor) loadRelated(product, catId);
 </script>
 
 <div class="wrap">
@@ -68,16 +85,43 @@
         <div class="info">
           <span class="no">{product.no}</span>
           <h1>{product.name}</h1>
-          {#if product.brand?.name}<p class="brand">{product.brand.name}</p>{/if}
           <div class="buy"><BuyBox {product} large /></div>
-          {#if product.catalogDesc1 || product.catalogDesc2}
-            <ul class="facts">
-              {#if product.catalogDesc1}<li>{product.catalogDesc1}</li>{/if}
-              {#if product.catalogDesc2}<li>{product.catalogDesc2}</li>{/if}
-            </ul>
-          {/if}
+
+          <dl class="specs">
+            {#if product.brand?.name}
+              <div><dt>{$Translate("detail.brand")}</dt><dd>{product.brand.name}</dd></div>
+            {/if}
+            {#if product.cat?.name}
+              <div>
+                <dt>{$Translate("detail.category")}</dt>
+                <dd><a use:link href="/store/category/{catId}">{$LocalizedName(product.cat)}</a></dd>
+              </div>
+            {/if}
+            {#if units.length}
+              <div>
+                <dt>{$Translate("detail.packaging")}</dt>
+                <dd>
+                  {#each units as u, i}
+                    {i ? " · " : ""}{$LocalizedUnitName(u._id, u.name)}: {u.number} {$Translate("unit.piece")}
+                  {/each}
+                </dd>
+              </div>
+            {/if}
+          </dl>
         </div>
       </div>
+
+      {#if related.length}
+        <section class="related">
+          <header>
+            <h2>{$Translate("detail.related")}</h2>
+            <a use:link href="/store/category/{catId}">{$Translate("detail.seeAll")} <i class="bi bi-arrow-right" /></a>
+          </header>
+          <div class="rgrid">
+            {#each related as p (p._id)}<Card product={p} />{/each}
+          </div>
+        </section>
+      {/if}
     {/if}
   </main>
 </div>
@@ -198,11 +242,6 @@
     line-height: 1.25;
     color: #1c1a19;
   }
-  .brand {
-    margin-top: 6px;
-    font-size: 14px;
-    color: #7a726d;
-  }
   .buy {
     margin-top: 22px;
     padding: 18px;
@@ -210,18 +249,58 @@
     background: #faf8f5;
     border: 1px solid #f1eee9;
   }
-  .facts {
+  .specs {
     margin-top: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 14px;
-    color: #3a3533;
+    border-top: 1px solid #f1eee9;
   }
-  .facts li::before {
-    content: "•";
+  .specs div {
+    display: flex;
+    gap: 16px;
+    padding: 10px 2px;
+    border-bottom: 1px solid #f1eee9;
+    font-size: 14px;
+  }
+  .specs dt {
+    flex: 0 0 120px;
+    color: #8a827c;
+  }
+  .specs dd {
+    color: #1c1a19;
+    font-weight: 600;
+  }
+  .specs a:hover {
     color: #bc0d0d;
-    margin-right: 8px;
+  }
+  .related {
+    margin-top: 28px;
+  }
+  .related header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .related h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1c1a19;
+  }
+  .related header a {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #bc0d0d;
+    white-space: nowrap;
+  }
+  .rgrid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 700px) {
+    .rgrid {
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    }
   }
   .ghost {
     height: 520px;

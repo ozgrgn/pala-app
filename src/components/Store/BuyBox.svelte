@@ -49,7 +49,7 @@
         <select bind:value={unitId} on:change={changeUnit} aria-label={$Translate("card.unit")}>
           {#each units as u}
             <option value={u._id}>
-              {$LocalizedUnitName(u._id, u.name)}{large && Number(u.number) > 1 ? ` · ${u.number} ${$Translate("unit.piece")}` : ""}
+              {$LocalizedUnitName(u._id, u.name)}
             </option>
           {/each}
         </select>
@@ -213,6 +213,10 @@
   }
   .sum.empty {
     background: transparent;
+  }
+  .large .sum {
+    padding: 10px 14px;
+    font-size: 14px;
   }
   .sum.muted {
     background: #f6f4f1;
