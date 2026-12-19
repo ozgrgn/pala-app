@@ -30,7 +30,10 @@
 
   userAuthSubscription = user.subscribe(async (auth) => {
     if (!auth) {
-      navigate("/auth/login");
+      // Remember a deep link (e.g. a shared product) to return to after login
+      const path = `${window.location.pathname}${window.location.search}`;
+      const keep = path.startsWith("/store/") && !path.startsWith("/store/home");
+      navigate(keep ? `/auth/login?next=${encodeURIComponent(path)}` : "/auth/login");
     } else {
       let response = await RestService.userVerifyToken();
       if (response && response.status) {

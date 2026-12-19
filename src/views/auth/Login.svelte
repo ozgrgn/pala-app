@@ -12,6 +12,13 @@
   let showPass = false;
   let busy = false;
 
+  // Only same-app store paths are accepted as a return target
+  const raw = new URLSearchParams(window.location.search).get("next") || "";
+  const next = raw.startsWith("/store/") ? raw : "/store/home";
+
+  // An existing session goes straight to the store; the store re-checks the token
+  if ($user?.token) navigate(next, { replace: true });
+
   const login = async (e) => {
     if (busy) return;
     // Read the fields from the form too: Chrome autofill may not fire input events
@@ -31,7 +38,7 @@
         membership: res.membership,
         ...loginLifetime("user", remember),
       });
-      navigate("/store/home");
+      navigate(next, { replace: true });
     } else {
       ToastService.error($TranslateApiMessage(res?.message));
     }
