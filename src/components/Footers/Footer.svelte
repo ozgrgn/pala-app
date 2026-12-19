@@ -77,7 +77,6 @@
 
 <style>
   .ft {
-    margin-top: 24px;
     background: #fff;
     border-top: 1px solid #ece9e4;
     color: #5f5853;
@@ -133,9 +132,7 @@
   }
   .cats li a {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.4;
   }
   a:hover {
     color: #bc0d0d;
