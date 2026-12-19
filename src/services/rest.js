@@ -278,7 +278,7 @@ const deleteUnit = (unitId) => {
 };
 
 // Products
-const getProducts = (limit, skip, isActive, cat, brand, search, campaign,catalogActive) => {
+const getProducts = (limit, skip, isActive, cat, brand, search, campaign, catalogActive, sort) => {
   let data = {};
   if (limit) {
     data.limit = limit;
@@ -303,6 +303,9 @@ const getProducts = (limit, skip, isActive, cat, brand, search, campaign,catalog
   }
   if (catalogActive!= undefined) {
     data.catalogActive = catalogActive;
+  }
+  if (sort) {
+    data.sort = sort;
   }
 
   // The API scopes prices by requester: the store sends the customer token,

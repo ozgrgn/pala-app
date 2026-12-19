@@ -10,6 +10,12 @@
 
   const params = useParams();
   const LIMIT = 24;
+  const SORTS = ["no", "name", "newest"];
+  const SORT_KEY = "store:sort";
+
+  // The customer's sort choice is remembered on this device
+  let sort = SORTS.includes(localStorage.getItem(SORT_KEY)) ? localStorage.getItem(SORT_KEY) : "no";
+  $: localStorage.setItem(SORT_KEY, sort);
 
   let products = null;
   let total = 0;
@@ -29,7 +35,9 @@
       cat,
       undefined,
       $search || undefined,
-      $campaign || undefined
+      $campaign || undefined,
+      undefined,
+      sort
     );
     if (mine !== seq) return;
     products = res?.status ? res.products || [] : [];
@@ -38,7 +46,7 @@
   };
 
   // A new category, search or campaign filter starts from the first page
-  $: key = `${$params.catid}|${$search || ""}|${$campaign}`;
+  $: key = `${$params.catid}|${$search || ""}|${$campaign}|${sort}`;
   $: if (key !== lastKey) {
     lastKey = key;
     skip = 0;
@@ -96,11 +104,19 @@
           {#if $campaign}· {$Translate("side.campaign")}{/if}
         </p>
       </div>
-      {#if $search}
-        <button type="button" class="chip" on:click={() => search.set(null)}>
-          {$Translate("list.clearSearch")} <i class="bi bi-x" />
-        </button>
-      {/if}
+      <div class="tools">
+        {#if $search}
+          <button type="button" class="chip" on:click={() => search.set(null)}>
+            {$Translate("list.clearSearch")} <i class="bi bi-x" />
+          </button>
+        {/if}
+        <label class="sort">
+          <i class="bi bi-sort-down" />
+          <select bind:value={sort} aria-label={$Translate("sort.label")}>
+            {#each SORTS as s}<option value={s}>{$Translate("sort." + s)}</option>{/each}
+          </select>
+        </label>
+      </div>
     </div>
 
     {#if products === null}
@@ -167,6 +183,7 @@
   }
   .head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
     gap: 12px;
@@ -181,6 +198,36 @@
   .head p {
     font-size: 13.5px;
     color: #8a827c;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .sort {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .sort i {
+    position: absolute;
+    left: 11px;
+    color: #7a726d;
+    pointer-events: none;
+  }
+  .sort select {
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 7px 30px 7px 32px;
+    font-size: 13px;
+    color: #1c1a19;
+    background-color: #fff;
+  }
+  .sort select:focus {
+    outline: none;
+    border-color: #bc0d0d;
   }
   .chip {
     display: inline-flex;
