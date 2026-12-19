@@ -8,6 +8,7 @@
   import { money, refreshCart } from "$services/cart";
 
   const TONES = { order: "blue", prepared: "amber", cargo: "violet", delivered: "green", cancel: "red" };
+  const STEPS = ["order", "prepared", "cargo", "delivered"];
 
   let orders = null;
   let open = null;
@@ -19,6 +20,9 @@
 
   const phaseOf = (o) => (TONES[o.phase] ? o.phase : "order");
   const company = (o) => o.customerData?.name || o.customer?.name || "—";
+  // createdAt is a real timestamp; `date` is Date.toString() text on old records
+  const dateOf = (o) => moment(o.createdAt || new Date(o.date));
+  const lineCount = (o) => (o.salesItems || []).length;
 
   // Put an old order's lines back into the cart at today's prices
   const reorder = async (o) => {
@@ -32,8 +36,10 @@
     const { dropped } = await refreshCart((id) => RestService.getProductById(id));
     busy = false;
     if (dropped) ToastService.error(`${dropped} ${$Translate("history.reorderDropped")}`);
-    ToastService.success($Translate("history.reorderDone"));
-    navigate("/store/category/all");
+    if (dropped < fromOrder.length) {
+      ToastService.success($Translate("history.reorderDone"));
+      navigate("/store/category/all");
+    }
   };
 </script>
 
@@ -54,8 +60,8 @@
         <div class="order" class:open={open === o._id}>
           <button type="button" class="row" on:click={() => (open = open === o._id ? null : o._id)}>
             <span class="no">#{o.no}</span>
-            <span class="date">{moment(o.date).format("DD.MM.YYYY")}</span>
-            <span class="co">{company(o)}</span>
+            <span class="date">{dateOf(o).format("DD.MM.YYYY")}</span>
+            <span class="co">{company(o)} <em>· {lineCount(o)} {$Translate("history.items")}</em></span>
             <span class="pill {TONES[phaseOf(o)]}">{$Translate("phase." + phaseOf(o))}</span>
             <b class="sum">{money(Number(o.total) + Number(o.kdv || 0))}</b>
             <i class="bi bi-chevron-down chev" />
@@ -63,6 +69,18 @@
 
           {#if open === o._id}
             <div class="lines">
+              {#if phaseOf(o) === "cancel"}
+                <p class="cancelled"><i class="bi bi-x-circle" /> {$Translate("history.cancelled")}</p>
+              {:else}
+                <ol class="steps">
+                  {#each STEPS as step, i}
+                    <li class:done={i <= STEPS.indexOf(phaseOf(o))} class:now={step === phaseOf(o)}>
+                      <span class="dot"><i class="bi bi-check-lg" /></span>
+                      <span class="lbl">{$Translate("phase." + step)}</span>
+                    </li>
+                  {/each}
+                </ol>
+              {/if}
               <table>
                 <thead>
                   <tr>
@@ -75,7 +93,12 @@
                 <tbody>
                   {#each o.salesItems || [] as l}
                     <tr>
-                      <td><span class="pno">{l.productNo || ""}</span> {l.productName}</td>
+                      <td>
+                        <span class="pno">{l.productNo || ""}</span>
+                        {#if l.product}
+                          <a use:link href="/store/product/{l.product?._id || l.product}" class="pname">{l.productName}</a>
+                        {:else}{l.productName}{/if}
+                      </td>
                       <td>{$FormatQuantity(l)}</td>
                       <td class="r hide-sm">{money(l.price)}</td>
                       <td class="r strong">{money(l.total)}</td>
@@ -154,6 +177,75 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .co em {
+    font-style: normal;
+    color: #9a928c;
+  }
+  .pname:hover {
+    color: #bc0d0d;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 16px 0 6px;
+  }
+  .steps li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    font-size: 12px;
+    color: #9a928c;
+  }
+  /* Connector from the previous step */
+  .steps li + li::before {
+    content: "";
+    position: absolute;
+    top: 11px;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: #ece9e4;
+  }
+  .steps li.done + li.done::before {
+    background: #bc0d0d;
+  }
+  .dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #ddd8d1;
+    color: transparent;
+    font-size: 13px;
+  }
+  .done .dot {
+    background: #bc0d0d;
+    border-color: #bc0d0d;
+    color: #fff;
+  }
+  .now .lbl {
+    color: #1c1a19;
+    font-weight: 700;
+  }
+  .cancelled {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fbeaea;
+    color: #a3141b;
+    font-size: 13.5px;
+    font-weight: 600;
   }
   .sum {
     font-variant-numeric: tabular-nums;
