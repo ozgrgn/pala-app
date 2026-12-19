@@ -1,11 +1,10 @@
 <script>
-  import { link, navigate } from "svelte-navigator";
+  import { link } from "svelte-navigator";
   import moment from "moment";
   import RestService from "$services/rest";
-  import ToastService from "$services/toast";
   import { Translate, FormatQuantity } from "$services/language";
-  import { salesItems } from "$services/store";
-  import { money, refreshCart } from "$services/cart";
+  import { money } from "$services/cart";
+  import { reorder } from "$services/reorder";
 
   const TONES = { order: "blue", prepared: "amber", cargo: "violet", delivered: "green", cancel: "red" };
   const STEPS = ["order", "prepared", "cargo", "delivered"];
@@ -24,22 +23,10 @@
   const dateOf = (o) => moment(o.createdAt || new Date(o.date));
   const lineCount = (o) => (o.salesItems || []).length;
 
-  // Put an old order's lines back into the cart at today's prices
-  const reorder = async (o) => {
+  const again = async (o) => {
     busy = true;
-    const current = $salesItems || [];
-    const fromOrder = (o.salesItems || [])
-      .filter((l) => l.product && l.unit && Number(l.quantity) > 0)
-      .map((l) => ({ product: String(l.product?._id || l.product), unit: String(l.unit), quantity: Number(l.quantity) }));
-    const merged = [...current.filter((c) => !fromOrder.some((l) => l.product === c.product)), ...fromOrder];
-    salesItems.set(merged);
-    const { dropped } = await refreshCart((id) => RestService.getProductById(id));
+    await reorder(o);
     busy = false;
-    if (dropped) ToastService.error(`${dropped} ${$Translate("history.reorderDropped")}`);
-    if (dropped < fromOrder.length) {
-      ToastService.success($Translate("history.reorderDone"));
-      navigate("/store/category/all");
-    }
   };
 </script>
 
@@ -110,7 +97,7 @@
                 <p class="onote"><b>{$Translate("history.note")}:</b> {o.note}</p>
               {/if}
               <div class="foot">
-                <button type="button" class="again" disabled={busy} on:click={() => reorder(o)}>
+                <button type="button" class="again" disabled={busy} on:click={() => again(o)}>
                   <i class="bi bi-arrow-repeat" /> {$Translate("history.reorder")}
                 </button>
                 <dl>
