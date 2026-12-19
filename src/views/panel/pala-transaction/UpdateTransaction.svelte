@@ -10,7 +10,7 @@
   import FormPage from "$components/Panel/FormPage.svelte";
   import Section from "$components/Panel/Section.svelte";
   import Field from "$components/Panel/Field.svelte";
-  import { PHASES } from "$components/Panel/phases.js";
+  import { PHASES, phaseOf } from "$components/Panel/phases.js";
   import { onMount } from "svelte";
 
   // The print rule below hides everything but the order sheet. Its CSS is loaded on
@@ -34,7 +34,7 @@
   RestService.getTransaction(id).then((r) => {
     if (r?.status && r.transaction) {
       tx = r.transaction;
-      phase = tx.phase || "order";
+      phase = phaseOf(tx).step;
       note = tx.note || "";
     } else {
       notFound = true;
@@ -47,8 +47,8 @@
   $: lines = tx?.salesItems || [];
   $: net = Number(tx?.total) || 0;
   $: kdv = Number(tx?.kdv) || 0;
-  $: current = PHASES.find((p) => p.step === (tx?.phase || "order"));
-  $: changed = tx && (phase !== (tx.phase || "order") || note !== (tx.note || ""));
+  $: current = phaseOf(tx);
+  $: changed = tx && (phase !== phaseOf(tx).step || note !== (tx.note || ""));
 
   const save = async () => {
     if (saving || !changed) return;
@@ -167,7 +167,7 @@
           {/each}
         </div>
         <div class="pf-grid" style="margin-top:16px">
-          <Field label="Not" span="span-12" hint="Yalnız panelde görünür">
+          <Field label="Sipariş notu" span="span-12" hint="Müşterinin siparişle yazdığı not; müşteri de Siparişlerim'de görür">
             <textarea class="pf-input" bind:value={note} />
           </Field>
         </div>

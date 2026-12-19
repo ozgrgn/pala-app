@@ -5,9 +5,8 @@
   import { Translate, FormatQuantity, LocalizedProductName } from "$services/language";
   import { money } from "$services/cart";
   import { reorder } from "$services/reorder";
+  import { statusOf, STATUS_TONE as TONES } from "$services/orderStatus";
 
-  const TONES = { order: "blue", prepared: "amber", cargo: "violet", delivered: "green", cancel: "red" };
-  const STEPS = ["order", "prepared", "cargo", "delivered"];
 
   let orders = null;
   let open = null;
@@ -17,7 +16,7 @@
     orders = res?.status ? res.transactions || [] : [];
   });
 
-  const phaseOf = (o) => (TONES[o.phase] ? o.phase : "order");
+  const phaseOf = (o) => statusOf(o.phase);
   const company = (o) => o.customerData?.name || o.customer?.name || "—";
   // createdAt is a real timestamp; `date` is Date.toString() text on old records
   const dateOf = (o) => moment(o.createdAt || new Date(o.date));
@@ -58,15 +57,6 @@
             <div class="lines">
               {#if phaseOf(o) === "cancel"}
                 <p class="cancelled"><i class="bi bi-x-circle" /> {$Translate("history.cancelled")}</p>
-              {:else}
-                <ol class="steps">
-                  {#each STEPS as step, i}
-                    <li class:done={i <= STEPS.indexOf(phaseOf(o))} class:now={step === phaseOf(o)}>
-                      <span class="dot"><i class="bi bi-check-lg" /></span>
-                      <span class="lbl">{$Translate("phase." + step)}</span>
-                    </li>
-                  {/each}
-                </ol>
               {/if}
               <table>
                 <thead>
@@ -175,56 +165,6 @@
   .pname:hover {
     color: #bc0d0d;
   }
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: 16px 0 6px;
-  }
-  .steps li {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
-    font-size: 12px;
-    color: #9a928c;
-  }
-  /* Connector from the previous step */
-  .steps li + li::before {
-    content: "";
-    position: absolute;
-    top: 11px;
-    right: 50%;
-    width: 100%;
-    height: 2px;
-    background: #ece9e4;
-  }
-  .steps li.done + li.done::before {
-    background: #bc0d0d;
-  }
-  .dot {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #fff;
-    border: 2px solid #ddd8d1;
-    color: transparent;
-    font-size: 13px;
-  }
-  .done .dot {
-    background: #bc0d0d;
-    border-color: #bc0d0d;
-    color: #fff;
-  }
-  .now .lbl {
-    color: #1c1a19;
-    font-weight: 700;
-  }
   .cancelled {
     display: flex;
     align-items: center;
@@ -289,9 +229,7 @@
     font-weight: 700;
     white-space: nowrap;
   }
-  .blue { background: #e8f0fb; color: #1d4f91; }
   .amber { background: #fff4e5; color: #9a5b00; }
-  .violet { background: #f1ecfb; color: #5b3a9a; }
   .green { background: #e7f5ec; color: #1e7a45; }
   .red { background: #fbeaea; color: #a3141b; }
   .lines {

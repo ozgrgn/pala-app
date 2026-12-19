@@ -9,10 +9,8 @@
   import Field from "$components/Panel/Field.svelte";
 
   const PHASES = [
-    { step: "order", name: "Sipariş" },
-    { step: "prepared", name: "Hazırlanıyor" },
-    { step: "cargo", name: "Yola çıktı" },
-    { step: "delivered", name: "Teslim edildi" },
+    { step: "order", name: "Onay bekliyor" },
+    { step: "approved", name: "Onaylandı" },
   ];
 
   let customers = [];

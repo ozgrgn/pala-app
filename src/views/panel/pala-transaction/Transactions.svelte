@@ -66,7 +66,7 @@
 
 <ListPage
   title="Siparişler"
-  subtitle={counts.order ? `${counts.order} sipariş işlem bekliyor` : "Gelen siparişler, en yenisi üstte"}
+  subtitle={counts.order ? `${counts.order} sipariş onay bekliyor · onay bekleyenler üstte` : "Gelen siparişler, en yenisi üstte"}
   addHref="/panel/create-transaction"
   addLabel="Sipariş gir"
   {loading}

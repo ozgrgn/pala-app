@@ -1,4 +1,5 @@
 <script>
+  import { statusOf, STATUS_TONE as TONES } from "$services/orderStatus";
   import { link, navigate } from "svelte-navigator";
   import moment from "moment";
   import { Translate, LocalizedName } from "$services/language";
@@ -9,7 +10,6 @@
   import Card from "../Products-Page/Card.svelte";
   import HomeSlider from "./HomeSlider.svelte";
 
-  const TONES = { order: "blue", prepared: "amber", cargo: "violet", delivered: "green", cancel: "red" };
 
   let last = null;
   let deals = [];
@@ -22,7 +22,7 @@
     (r) => (deals = r?.status ? r.products || [] : [])
   );
 
-  $: phase = last && TONES[last.phase] ? last.phase : "order";
+  $: phase = statusOf(last?.phase);
 
   const again = async () => {
     busy = true;
@@ -174,9 +174,7 @@
     font-size: 12px;
     font-weight: 700;
   }
-  .blue { background: #e8f0fb; color: #1d4f91; }
   .amber { background: #fff4e5; color: #9a5b00; }
-  .violet { background: #f1ecfb; color: #5b3a9a; }
   .green { background: #e7f5ec; color: #1e7a45; }
   .red { background: #fbeaea; color: #a3141b; }
   .la {
