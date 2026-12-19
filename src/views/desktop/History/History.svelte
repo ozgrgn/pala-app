@@ -106,6 +106,9 @@
                   {/each}
                 </tbody>
               </table>
+              {#if o.note}
+                <p class="onote"><b>{$Translate("history.note")}:</b> {o.note}</p>
+              {/if}
               <div class="foot">
                 <button type="button" class="again" disabled={busy} on:click={() => reorder(o)}>
                   <i class="bi bi-arrow-repeat" /> {$Translate("history.reorder")}
@@ -340,6 +343,15 @@
     color: #9a928c;
     font-weight: 700;
     margin-right: 6px;
+  }
+  .onote {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f6f4f1;
+    font-size: 13.5px;
+    color: #3a3533;
+    white-space: pre-line;
   }
   .foot {
     display: flex;

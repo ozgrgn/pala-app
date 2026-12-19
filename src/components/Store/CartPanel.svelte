@@ -11,6 +11,7 @@
   let customers = null;
   let customerId = null;
   let sending = false;
+  let note = "";
 
   RestService.getCustomersByUserId().then((res) => {
     customers = res?.status ? res.customers || [] : [];
@@ -58,11 +59,13 @@
       customerId,
       total: totals.net,
       kdv: totals.kdv,
+      note: note.trim() || undefined,
     });
     sending = false;
     if (res?.status) {
       ToastService.success($Translate("cart.sent"));
       clearCart();
+      note = "";
       navigate("/store/history");
     } else {
       ToastService.error($TranslateApiMessage(res?.message));
@@ -135,6 +138,11 @@
     {:else if customers && !customers.length}
       <p class="warn">{$Translate("cart.noCompany")}</p>
     {/if}
+
+    <label class="note">
+      <span>{$Translate("cart.note")}</span>
+      <textarea bind:value={note} rows="2" maxlength="500" placeholder={$Translate("cart.notePh")} />
+    </label>
 
     <button type="button" class="order" disabled={sending || !customerId} on:click={ask}>
       {sending ? $Translate("cart.sending") : $Translate("cart.submit")}
@@ -342,6 +350,29 @@
     border-radius: 10px;
     padding: 8px 10px;
     font-weight: 400;
+  }
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #4a4441;
+  }
+  .note textarea {
+    border: 1px solid #ddd8d1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 400;
+    resize: vertical;
+    min-height: 40px;
+  }
+  .note textarea:focus {
+    outline: none;
+    border-color: #bc0d0d;
+    box-shadow: 0 0 0 3px rgba(188, 13, 13, 0.12);
   }
   .warn {
     margin-top: 12px;
