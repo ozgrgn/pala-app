@@ -100,6 +100,8 @@
     z-index: 1;
     padding: 16px 8px 48px;
     max-width: 1180px;
+    /* Centred, so opening or closing the side menu does not leave it hanging left */
+    margin: 0 auto;
   }
   @media (min-width: 1024px) {
     .fp {

@@ -3,8 +3,6 @@
   import { TranslateApiMessage } from "$services/language";
   import { navigate } from "svelte-navigator";
   import ToastService from "$services/toast";
-  import { panelDrawer } from "$services/store";
-  import { onMount } from "svelte";
   import ListPage from "$components/Panel/ListPage.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
@@ -29,8 +27,6 @@
   let seq = 0;
   let busyId = null;
 
-  // The table is wide; give it the room of the side menu
-  onMount(() => setTimeout(() => panelDrawer.set(false), 50));
 
   let cats = [];
   RestService.getCats(500, 0).then((r) => (cats = r?.cats || []));
