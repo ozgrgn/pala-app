@@ -2,13 +2,14 @@
   // One product in the catalog grid. Code and price are the two things a retailer
   // orders by, so they share one strong line; name and details sit quietly below.
   import { Translate, LocalizedUnitName, LocalizedProductName } from "$services/language";
-  import { formatPrice, priceFor, cartonOf } from "$services/catalogFormat";
+  import { formatPrice, priceFor, topPriceFor, cartonOf } from "$services/catalogFormat";
 
   export let item;
   export let membership;
   export let wide = false; // full-row cell: picture left, text right
 
   $: price = priceFor(item, membership);
+  $: topPrice = topPriceFor(item, membership);
   $: carton = cartonOf(item);
   $: image = item?.imageVariants?.md || item?.images?.[0]?.image;
   $: name = $LocalizedProductName(item, true);
@@ -23,6 +24,7 @@
       <div class="line">
         <span class="code">{item.no || ""}</span>
         {#if price}
+          {#if topPrice}<s class="was">{formatPrice(topPrice)}</s>{/if}
           <span class="price">{formatPrice(price)}</span>
         {:else}
           <span class="soldout">{$Translate("catalog.soldOut")}</span>
@@ -96,6 +98,16 @@
     clip-path: polygon(2.2mm 0, 100% 0, 100% 100%, 2.2mm 100%, 0 50%);
     align-self: center;
     margin-right: -3mm; /* runs to the frame */
+  }
+  /* highest group price, struck through, just left of the price tag */
+  .was {
+    margin-left: auto;
+    margin-right: -1mm;
+    align-self: center;
+    font-size: 10.5pt;
+    font-weight: 500;
+    color: #6b6764;
+    white-space: nowrap;
   }
   .soldout {
     font-weight: 600;

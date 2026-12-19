@@ -1,7 +1,7 @@
 <script>
   import { link } from "svelte-navigator";
   import { Translate, LocalizedProductName } from "$services/language";
-  import { firstImage } from "$services/cart";
+  import { firstImage, isSoldOut } from "$services/cart";
   import BuyBox from "$components/Store/BuyBox.svelte";
 
   export let product;
@@ -9,7 +9,7 @@
   $: image = firstImage(product);
 </script>
 
-<article class="card">
+<article class="card" class:soldout={isSoldOut(product)}>
   <a use:link href="/store/product/{product._id}" class="pic">
     <img src={image || "/assets/img/gorsel.jpeg"} alt={$LocalizedProductName(product)} loading="lazy" />
     {#if product.campaign}<span class="badge">{$Translate("side.campaignBadge")}</span>{/if}
@@ -24,6 +24,10 @@
 </article>
 
 <style>
+  .soldout .pic img {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+  }
   .card {
     display: flex;
     flex-direction: column;

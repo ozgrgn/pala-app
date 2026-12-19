@@ -28,6 +28,8 @@
     catalogName: "",
     catalogDesc1: "",
     catalogDesc2: "",
+    outOfStock: false,
+    videoUrl: "",
   });
 
   let form = empty();
@@ -79,6 +81,8 @@
           catalogName: x.catalogName || "",
           catalogDesc1: x.catalogDesc1 || "",
           catalogDesc2: x.catalogDesc2 || "",
+          outOfStock: x.outOfStock === true,
+          videoUrl: x.videoUrl || "",
         };
         // One price row per current group; prices of deleted groups are dropped
         prices = prices.map((g) => {
@@ -88,7 +92,7 @@
         units = units.map((unit) => {
           const old = (x.units || []).find((p) => p._id == unit._id);
           const n = unit._id == PIECE_UNIT_ID ? 1 : old?.number ?? "";
-          return { ...unit, number: n };
+          return { ...unit, number: n, storeHidden: old?.storeHidden === true };
         });
         images = (x.images || [])
           .filter((i) => i?.image)
@@ -155,8 +159,10 @@
       catalogName: form.catalogName.trim() || undefined,
       catalogDesc1: form.catalogDesc1.trim() || undefined,
       catalogDesc2: form.catalogDesc2.trim() || undefined,
+      outOfStock: form.outOfStock,
+      videoUrl: form.videoUrl.trim(),
       prices: prices.map((p) => ({ _id: p._id, name: p.name, price: toNumber(p.price) })),
-      units: units.map((x) => ({ ...x, number: toNumber(x.number) })),
+      units: units.map((x) => ({ ...x, number: toNumber(x.number), storeHidden: x.storeHidden === true })),
       images,
     };
     const response = id ? await RestService.updateProduct(id, data) : await RestService.addProduct(data);
@@ -208,6 +214,11 @@
 >
   <div slot="head" class="head-toggles">
     <Toggle bind:checked={form.isActive} label="Mağazada görünsün" hint="Kapalıysa yalnız panelde durur" />
+    <Toggle
+      bind:checked={form.outOfStock}
+      label="Stokta yok"
+      hint="Açıkken tüm fiyat gruplarında 'Stokta yok' görünür; fiyatlar silinmez"
+    />
   </div>
 
   <Section step="1" title="Temel bilgiler">
@@ -274,23 +285,38 @@
   <Section
     step="3"
     title="Birimler"
-    hint="Bir birimde kaç adet var? Boş bırakılan birim mağazada seçilemez. Adet her zaman 1. {unitCount} birim dolu."
+    hint="Bir birimde kaç adet var? Boş bırakılan ya da 'Satışta' kutusu kapalı birim mağazada seçilemez (katalogda da yazmaz). 1 adetlik koli adetle aynı olduğu için gösterilmez. Adet her zaman 1. {unitCount} birim dolu."
   >
     <div class="rows units">
       {#each shownUnits as x}
-        <label class="row">
+        <div class="row">
           <span class="name" title={x.name}>{x.name}</span>
           <span class="money">
             <input class="pf-input" bind:value={x.number} inputmode="numeric" placeholder="—" />
             <em>adet</em>
+            {#if toNumber(x.number) > 0}
+            <label class="sell" title="Kapalıysa bu birim mağazada seçilemez">
+              <input
+                type="checkbox"
+                checked={!x.storeHidden}
+                on:change={(e) => (x.storeHidden = !e.currentTarget.checked)}
+              />
+              Satışta
+            </label>
+            {/if}
           </span>
-        </label>
+        </div>
       {/each}
     </div>
   </Section>
 
   <Section step="4" title="Resimler" hint="İlk resim kapak olur; oklarla sırayı değiştirebilirsin.">
     <ImageUploader bind:images bind:busy={uploading} />
+    <div class="pf-grid" style="margin-top:16px">
+      <Field label="YouTube video linki" span="span-8" hint="Ürün sayfasında resimlerin altında oynar; boşsa video yok">
+        <input class="pf-input" bind:value={form.videoUrl} inputmode="url" placeholder="https://www.youtube.com/watch?v=…" />
+      </Field>
+    </div>
   </Section>
 
   <Section step="5" title="Katalog (PDF)" hint="Boş bırakılırsa katalogda ürün adı kullanılır.">
@@ -335,6 +361,24 @@
   }
   .head-toggles {
     padding-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .sell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #5a534e;
+    white-space: nowrap;
+  }
+  .sell input {
+    accent-color: #bc0d0d;
+  }
+  .row:has(.sell input:not(:checked)) .name {
+    color: #a39c96;
+    text-decoration: line-through;
   }
   .quick {
     display: flex;

@@ -12,15 +12,34 @@ const round2 = (n) => Math.round(n * 100) / 100;
 export const money = (n) =>
   (Number(n) || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
-// For a customer the API returns only their own group's price
+// For a customer the API returns only their own group's price.
+// A product marked out of stock has no price to order with.
 export const priceOf = (product) => {
+  if (product?.outOfStock === true) return 0;
   const p = (product?.prices || []).find((x) => Number(x?.price) > 0);
   return p ? Number(p.price) : 0;
 };
 
-// Units the product can be ordered in: only those with a piece count
+// Sold out: marked out of stock, or no price (empty or 0) in the customer's group
+export const isSoldOut = (product) => !priceOf(product);
+
+// The highest price over all groups, shown struck through when it is above the
+// customer's own price (topPrice comes from the API, see product/priceScope.js)
+export const topPriceOf = (product) => {
+  const own = priceOf(product);
+  const top = Number(product?.topPrice);
+  return own && Number.isFinite(top) && top > own ? top : 0;
+};
+
+// Units the product can be ordered in: those with a piece count that are not
+// switched off for the store. A pack of 1 is the same as "Adet", so it is not offered.
 export const orderUnits = (product) =>
-  (product?.units || []).filter((u) => Number(u?.number) > 0);
+  (product?.units || []).filter(
+    (u) =>
+      Number(u?.number) > 0 &&
+      u?.storeHidden !== true &&
+      (u?._id == PIECE_UNIT_ID || Number(u.number) > 1)
+  );
 
 export const defaultUnit = (product) => {
   const units = orderUnits(product);

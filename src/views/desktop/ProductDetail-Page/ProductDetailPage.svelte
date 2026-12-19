@@ -32,6 +32,20 @@
   // Packaging only: a unit of a single piece says nothing new
   $: units = product ? orderUnits(product).filter((u) => Number(u.number) > 1) : [];
 
+  // YouTube id from watch?v=, youtu.be/, shorts/ or embed/ links; null when there is none
+  const youtubeId = (url) => {
+    try {
+      const u = new URL(url);
+      const id = u.hostname.endsWith("youtu.be")
+        ? u.pathname.slice(1)
+        : u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?]+)/) || [])[1];
+      return id && /^[\w-]{6,20}$/.test(id) ? id : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  $: videoId = product?.videoUrl ? youtubeId(product.videoUrl) : null;
+
   // Other products from the same category, loaded once per product
   const loadRelated = async (p, cat) => {
     relatedFor = p._id;
@@ -78,6 +92,17 @@
                   <img src={img.image} alt="" loading="lazy" />
                 </button>
               {/each}
+            </div>
+          {/if}
+          {#if videoId}
+            <div class="video">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/{videoId}?rel=0"
+                title={$LocalizedProductName(product)}
+                loading="lazy"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowfullscreen
+              />
             </div>
           {/if}
         </div>
@@ -248,6 +273,19 @@
     border-radius: 16px;
     background: #faf8f5;
     border: 1px solid #f1eee9;
+  }
+  .video {
+    margin-top: 14px;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+  }
+  .video iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
   }
   .specs {
     margin-top: 18px;

@@ -3,12 +3,13 @@
   // from the cart, so removing a line elsewhere resets this box as well.
   import { Translate, LocalizedUnitName } from "$services/language";
   import { salesItems } from "$services/store";
-  import { money, priceOf, orderUnits, defaultUnit, lineOf, setLine } from "$services/cart";
+  import { money, priceOf, topPriceOf, orderUnits, defaultUnit, lineOf, setLine } from "$services/cart";
 
   export let product;
   export let large = false;
 
   $: price = priceOf(product);
+  $: topPrice = topPriceOf(product);
   $: units = orderUnits(product);
   $: line = lineOf($salesItems, product._id);
   $: qty = line?.quantity || 0;
@@ -37,9 +38,10 @@
 
 <div class="bb" class:large>
   {#if !price}
-    <p class="noprice">{$Translate("card.contactForPrice")}</p>
+    <p class="soldout"><i class="bi bi-slash-circle" /> {$Translate("catalog.soldOut")}</p>
   {:else}
-    <div class="price">
+    <div class="price" class:deal={topPrice}>
+      {#if topPrice}<s>{money(topPrice)}</s>{/if}
       <b>{money(price)}</b>
       <span>/ {$Translate("unit.piece")}</span>
     </div>
@@ -114,6 +116,34 @@
   }
   .large .price b {
     font-size: 28px;
+  }
+  .price s {
+    font-size: 13.5px;
+    color: #8a827c;
+    font-variant-numeric: tabular-nums;
+  }
+  .large .price s {
+    font-size: 17px;
+  }
+  .price.deal b {
+    color: #bc0d0d;
+  }
+  .soldout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #f1eeea;
+    color: #6b625c;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .large .soldout {
+    font-size: 15px;
+    padding: 8px 14px;
   }
   .price span {
     font-size: 12.5px;
