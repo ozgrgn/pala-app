@@ -38,7 +38,7 @@
   let saving = false;
   let cats = [];
   let brands = [];
-  let prices = []; // [{ _id, name, price }]
+  let prices = []; // [{ _id, name, price, visible? }]
   let units = []; // unit docs + number
   let quickPrice = "";
   let loading = !!id;
@@ -87,7 +87,7 @@
         // One price row per current group; prices of deleted groups are dropped
         prices = prices.map((g) => {
           const old = (x.prices || []).find((p) => p._id == g._id);
-          return { ...g, price: old?.price ?? "" };
+          return { ...g, price: old?.price ?? "", visible: old?.visible };
         });
         units = units.map((unit) => {
           const old = (x.units || []).find((p) => p._id == unit._id);
@@ -109,6 +109,12 @@
     const n = Number(String(v).replace(",", "."));
     return Number.isFinite(n) ? n : NaN;
   };
+
+  // Listed for the group? An explicit choice wins; untouched, a price above 0 decides
+  // (same rule as the API's isPriceEntryVisible).
+  const isListed = (p) => (typeof p.visible === "boolean" ? p.visible : toNumber(p.price) > 0);
+  const setAllListed = (visible) => (prices = prices.map((p) => ({ ...p, visible })));
+  $: listedCount = prices.filter(isListed).length;
 
   // Fill every empty group price with the same value
   const applyQuickPrice = () => {
@@ -161,7 +167,12 @@
       catalogDesc2: form.catalogDesc2.trim() || undefined,
       outOfStock: form.outOfStock,
       videoUrl: form.videoUrl.trim(),
-      prices: prices.map((p) => ({ _id: p._id, name: p.name, price: toNumber(p.price) })),
+      prices: prices.map((p) => ({
+        _id: p._id,
+        name: p.name,
+        price: toNumber(p.price),
+        ...(typeof p.visible === "boolean" ? { visible: p.visible } : {}),
+      })),
       units: units.map((x) => ({ ...x, number: toNumber(x.number), storeHidden: x.storeHidden === true })),
       images,
     };
@@ -173,7 +184,7 @@
         // Keep category and brand: the next product is usually from the same series
         form = { ...empty(), cat: form.cat, brand: form.brand };
         images = [];
-        prices = prices.map((p) => ({ ...p, price: "" }));
+        prices = prices.map((p) => ({ ...p, price: "", visible: undefined }));
         units = units.map((x) => ({ ...x, number: x._id == PIECE_UNIT_ID ? 1 : "" }));
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
@@ -257,9 +268,11 @@
   <Section
     step="2"
     title="Fiyatlar (adet başına, €)"
-    hint="Fiyatı boş kalan grup bu ürünü sipariş edemez. {pricedCount}/{prices.length} grup dolu."
+    hint="{pricedCount}/{prices.length} grupta fiyat var, {listedCount} grupta görünüyor. Kutu kapalıysa o gruptaki bayi ürünü görmez; fiyatı olmadan görünen ürün 'Stokta yok' yazar."
   >
     <div slot="actions" class="quick">
+      <button type="button" class="mini" on:click={() => setAllListed(true)}>Hepsi görünsün</button>
+      <button type="button" class="mini" on:click={() => setAllListed(false)}>Hiçbiri görünmesin</button>
       <input
         class="pf-input"
         bind:value={quickPrice}
@@ -269,15 +282,23 @@
       />
       <button type="button" class="mini" on:click={applyQuickPrice}>Boşlara yaz</button>
     </div>
-    <div class="rows">
+    <div class="rows prices">
       {#each prices as p}
-        <label class="row" class:bad={Number.isNaN(toNumber(p.price)) || toNumber(p.price) < 0}>
+        <div class="row" class:bad={Number.isNaN(toNumber(p.price)) || toNumber(p.price) < 0}>
           <span class="name" title={p.name}>{p.name}</span>
           <span class="money">
             <input class="pf-input" bind:value={p.price} inputmode="decimal" placeholder="—" />
             <em>€</em>
+            <label class="sell" title="Kapalıysa bu gruptaki bayiler ürünü görmez">
+              <input
+                type="checkbox"
+                checked={isListed(p)}
+                on:change={(e) => (p.visible = e.currentTarget.checked)}
+              />
+              Görünsün
+            </label>
           </span>
-        </label>
+        </div>
       {/each}
     </div>
   </Section>
@@ -382,6 +403,8 @@
   }
   .quick {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 8px;
     align-items: center;
   }
@@ -406,6 +429,9 @@
     display: grid;
     gap: 10px;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .rows.prices {
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
   }
   .row {
     display: flex;
