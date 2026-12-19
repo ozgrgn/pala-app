@@ -4,6 +4,7 @@
   import { navigate } from "svelte-navigator";
   import ToastService from "$services/toast";
   import ListPage from "$components/Panel/ListPage.svelte";
+  import StoreLinkShare from "$components/Panel/StoreLinkShare.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
   import { askDelete } from "$components/Panel/confirm.js";
@@ -75,6 +76,7 @@
   on:page={(e) => ((state = { ...state, skip: e.detail }), load())}
   on:limit={(e) => set({ limit: e.detail })}
 >
+  <svelte:fragment slot="actions"><StoreLinkShare /></svelte:fragment>
   <svelte:fragment slot="tools">
     <SearchBox value={state.q} placeholder="İsim ya da e-posta ara" on:search={(e) => set({ q: e.detail })} />
     <Segments options={statusOptions} value={state.isActive} on:change={(e) => set({ isActive: e.detail })} />

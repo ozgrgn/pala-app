@@ -6,6 +6,7 @@
   import { bind } from "svelte-simple-modal";
   import { modal } from "$services/store";
   import ListPage from "$components/Panel/ListPage.svelte";
+  import StoreLinkShare from "$components/Panel/StoreLinkShare.svelte";
   import SearchBox from "$components/Panel/SearchBox.svelte";
   import Segments from "$components/Panel/Segments.svelte";
   import { askDelete } from "$components/Panel/confirm.js";
@@ -99,6 +100,7 @@
   on:page={(e) => ((state = { ...state, skip: e.detail }), load())}
   on:limit={(e) => set({ limit: e.detail })}
 >
+  <svelte:fragment slot="actions"><StoreLinkShare /></svelte:fragment>
   <svelte:fragment slot="tools">
     <SearchBox value={state.q} placeholder="Firma adı ya da no ara" on:search={(e) => set({ q: e.detail })} />
     <span class="lp-spacer" />
