@@ -11,6 +11,14 @@
   import Section from "$components/Panel/Section.svelte";
   import Field from "$components/Panel/Field.svelte";
   import { PHASES } from "$components/Panel/phases.js";
+  import { onMount } from "svelte";
+
+  // The print rule below hides everything but the order sheet. Its CSS is loaded on
+  // every page of the app, so it only applies while this page marks the body.
+  onMount(() => {
+    document.body.classList.add("print-order");
+    return () => document.body.classList.remove("print-order");
+  });
 
 
   const params = useParams();
@@ -272,7 +280,7 @@
 
   /* Print only the order sheet, not the panel around it */
   @media print {
-    :global(body *) {
+    :global(body.print-order *) {
       visibility: hidden;
     }
     .sheet,
