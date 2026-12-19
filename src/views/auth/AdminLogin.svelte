@@ -38,7 +38,7 @@
 </script>
 
 <AuthShell eyebrow="Yönetim paneli" tagline="Ürünler, fiyatlar, siparişler ve katalog tek yerde." showLang={false}>
-  <form class="af-card" on:submit|preventDefault={login}>
+  <form class="af-card" on:submit|preventDefault={login} novalidate>
     <h1>Panele giriş</h1>
     <p class="af-sub">Yönetici hesabınızla giriş yapın.</p>
 

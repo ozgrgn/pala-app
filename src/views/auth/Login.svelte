@@ -11,6 +11,11 @@
   let remember = false;
   let showPass = false;
   let busy = false;
+  let touched = false;
+
+  // Own checks in the page language (the browser's bubbles follow the browser language)
+  $: emailBad = touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  $: passwordBad = touched && !password;
 
   // Only same-app store paths are accepted as a return target
   const raw = new URLSearchParams(window.location.search).get("next") || "";
@@ -25,7 +30,8 @@
     const f = e?.target;
     email = (email || f?.email?.value || "").trim();
     password = password || f?.password?.value || "";
-    if (!email || !password) return ToastService.error($Translate("login.missing"));
+    touched = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) return;
     busy = true;
     const res = await RestService.userLogin(email, password);
     busy = false;
@@ -46,27 +52,37 @@
 </script>
 
 <AuthShell>
-  <form class="af-card" on:submit|preventDefault={login}>
+  <form class="af-card" on:submit|preventDefault={login} novalidate>
     <h1>{$Translate("auth.welcome")}</h1>
     <p class="af-sub">{$Translate("auth.loginSub")}</p>
 
     <label class="af-field">
       <span>{$Translate("Email")}</span>
-      <input class="af-input" name="email" type="email" autocomplete="username" bind:value={email} placeholder={$Translate("Your-email")} />
+      <input
+        class="af-input"
+        class:bad={emailBad}
+        name="email"
+        type="email"
+        autocomplete="username"
+        bind:value={email}
+        placeholder={$Translate("Your-email")}
+      />
+      {#if emailBad}<small class="af-err">{$Translate("register.emailCheck")}</small>{/if}
     </label>
 
     <label class="af-field">
       <span>{$Translate("Password")}</span>
       <div class="af-pw">
         {#if showPass}
-          <input class="af-input" name="password" type="text" autocomplete="current-password" bind:value={password} />
+          <input class="af-input" class:bad={passwordBad} name="password" type="text" autocomplete="current-password" bind:value={password} />
         {:else}
-          <input class="af-input" name="password" type="password" autocomplete="current-password" bind:value={password} />
+          <input class="af-input" class:bad={passwordBad} name="password" type="password" autocomplete="current-password" bind:value={password} />
         {/if}
         <button type="button" on:click={() => (showPass = !showPass)} aria-label="👁">
           <i class="bi {showPass ? 'bi-eye-slash' : 'bi-eye'}" />
         </button>
       </div>
+      {#if passwordBad}<small class="af-err">{$Translate("login.passwordMissing")}</small>{/if}
     </label>
 
     <label class="af-check">
