@@ -2,7 +2,7 @@
   import { link } from "svelte-navigator";
   import moment from "moment";
   import RestService from "$services/rest";
-  import { Translate, FormatQuantity } from "$services/language";
+  import { Translate, FormatQuantity, LocalizedProductName } from "$services/language";
   import { money } from "$services/cart";
   import { reorder } from "$services/reorder";
 
@@ -83,8 +83,8 @@
                       <td>
                         <span class="pno">{l.productNo || ""}</span>
                         {#if l.product}
-                          <a use:link href="/store/product/{l.product?._id || l.product}" class="pname">{l.productName}</a>
-                        {:else}{l.productName}{/if}
+                          <a use:link href="/store/product/{l.product?._id || l.product}" class="pname">{$LocalizedProductName({ name: l.productName, nameTr: l.productNameTr })}</a>
+                        {:else}{$LocalizedProductName({ name: l.productName, nameTr: l.productNameTr })}{/if}
                       </td>
                       <td>{$FormatQuantity(l)}</td>
                       <td class="r hide-sm">{money(l.price)}</td>

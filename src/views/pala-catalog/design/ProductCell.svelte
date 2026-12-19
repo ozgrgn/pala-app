@@ -1,7 +1,7 @@
 <script>
   // One product in the catalog grid. Code and price are the two things a retailer
   // orders by, so they share one strong line; name and details sit quietly below.
-  import { Translate, LocalizedUnitName } from "$services/language";
+  import { Translate, LocalizedUnitName, LocalizedProductName } from "$services/language";
   import { formatPrice, priceFor, cartonOf } from "$services/catalogFormat";
 
   export let item;
@@ -11,7 +11,7 @@
   $: price = priceFor(item, membership);
   $: carton = cartonOf(item);
   $: image = item?.imageVariants?.md || item?.images?.[0]?.image;
-  $: name = item?.catalogName || item?.name || "";
+  $: name = $LocalizedProductName(item, true);
 </script>
 
 {#if item}

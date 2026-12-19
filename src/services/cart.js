@@ -34,6 +34,7 @@ export const buildLine = (product, unit, quantity) => {
     product: product._id,
     productNo: product.no,
     productName: product.name,
+    productNameTr: product.nameTr || undefined,
     cat: product.cat?._id || product.cat,
     image: firstImage(product),
     quantity,

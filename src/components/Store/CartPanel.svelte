@@ -3,7 +3,7 @@
   import { navigate, link } from "svelte-navigator";
   import RestService from "$services/rest";
   import ToastService from "$services/toast";
-  import { Translate, TranslateApiMessage, LocalizedUnitName } from "$services/language";
+  import { Translate, TranslateApiMessage, LocalizedUnitName, LocalizedProductName } from "$services/language";
   import { salesItems } from "$services/store";
   import { money, cartTotals, removeLine, clearCart, setLineQuantity } from "$services/cart";
   import { askConfirm } from "$components/Panel/confirm.js";
@@ -95,7 +95,7 @@
       {#each items as it (it.product)}
         <li>
           <div class="top">
-            <a use:link href="/store/product/{it.product}" class="name">{it.productName}</a>
+            <a use:link href="/store/product/{it.product}" class="name">{$LocalizedProductName({ name: it.productName, nameTr: it.productNameTr })}</a>
             <button type="button" class="x" title={$Translate("cart.remove")} on:click={() => removeLine(it.product)}>
               <i class="bi bi-x-lg" />
             </button>

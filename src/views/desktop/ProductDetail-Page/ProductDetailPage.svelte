@@ -1,7 +1,7 @@
 <script>
   import { useParams, link } from "svelte-navigator";
   import RestService from "$services/rest";
-  import { Translate, LocalizedName, LocalizedUnitName } from "$services/language";
+  import { Translate, LocalizedName, LocalizedUnitName, LocalizedProductName } from "$services/language";
   import { orderUnits } from "$services/cart";
   import BuyBox from "$components/Store/BuyBox.svelte";
   import Card from "../Products-Page/Card.svelte";
@@ -68,7 +68,7 @@
       <div class="detail">
         <div class="gallery">
           <div class="main">
-            <img src={images[active]?.image || "/assets/img/gorsel.jpeg"} alt={product.name} />
+            <img src={images[active]?.image || "/assets/img/gorsel.jpeg"} alt={$LocalizedProductName(product)} />
             {#if product.campaign}<span class="badge">{$Translate("side.campaignBadge")}</span>{/if}
           </div>
           {#if images.length > 1}
@@ -84,7 +84,7 @@
 
         <div class="info">
           <span class="no">{product.no}</span>
-          <h1>{product.name}</h1>
+          <h1>{$LocalizedProductName(product)}</h1>
           <div class="buy"><BuyBox {product} large /></div>
 
           <dl class="specs">

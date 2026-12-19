@@ -19,6 +19,7 @@
   const empty = () => ({
     no: "",
     name: "",
+    nameTr: "",
     cat: "",
     brand: "",
     order: "",
@@ -69,6 +70,7 @@
         form = {
           no: x.no || "",
           name: x.name || "",
+          nameTr: x.nameTr || "",
           cat: (x.cat && x.cat._id) || x.cat || "",
           brand: (x.brand && x.brand._id) || x.brand || "",
           order: x.order ? String(x.order) : "",
@@ -144,6 +146,7 @@
     const data = {
       no: form.no.trim(),
       name: form.name.trim(),
+      nameTr: form.nameTr.trim(),
       cat: form.cat,
       brand: form.brand,
       order: toNumber(form.order) ?? 0,
@@ -209,13 +212,16 @@
 
   <Section step="1" title="Temel bilgiler">
     <div class="pf-grid">
-      <Field label="Ürün no" required span="span-3">
+      <Field label="Ürün no" required span="span-4">
         <input class="pf-input" bind:value={form.no} placeholder="PA 50123" />
       </Field>
-      <Field label="Ürün adı" required span="span-6">
+      <Field label="Ürün adı (Almanca)" required span="span-8">
         <input class="pf-input" bind:value={form.name} placeholder="Mağazada görünen ad" />
       </Field>
-      <Field label="Sıra" span="span-3" hint="Listede önce gelsin diye küçük sayı; boşsa 0">
+      <Field label="Türkçe ad" span="span-8" hint="Mağaza ve katalog Türkçe açıldığında görünür; boşsa Almanca ad">
+        <input class="pf-input" bind:value={form.nameTr} placeholder={form.name || "Türkçe ürün adı"} />
+      </Field>
+      <Field label="Sıra" span="span-4" hint="Listede önce gelsin diye küçük sayı; boşsa 0">
         <input class="pf-input" bind:value={form.order} inputmode="numeric" placeholder="0" />
       </Field>
       <Field label="Kategori" required span="span-6">

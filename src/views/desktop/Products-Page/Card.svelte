@@ -1,6 +1,6 @@
 <script>
   import { link } from "svelte-navigator";
-  import { Translate } from "$services/language";
+  import { Translate, LocalizedProductName } from "$services/language";
   import { firstImage } from "$services/cart";
   import BuyBox from "$components/Store/BuyBox.svelte";
 
@@ -11,13 +11,13 @@
 
 <article class="card">
   <a use:link href="/store/product/{product._id}" class="pic">
-    <img src={image || "/assets/img/gorsel.jpeg"} alt={product.name} loading="lazy" />
+    <img src={image || "/assets/img/gorsel.jpeg"} alt={$LocalizedProductName(product)} loading="lazy" />
     {#if product.campaign}<span class="badge">{$Translate("side.campaignBadge")}</span>{/if}
   </a>
   <div class="body">
     <a use:link href="/store/product/{product._id}" class="title">
       <span class="no">{product.no}</span>
-      <h3>{product.name}</h3>
+      <h3>{$LocalizedProductName(product)}</h3>
     </a>
     <div class="buy"><BuyBox {product} /></div>
   </div>

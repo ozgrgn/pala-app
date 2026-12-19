@@ -33,6 +33,20 @@ export const LocalizedUnitName = derived([lang, unitCatalog], ([$lang, $units]) 
   return unit?.name || fallbackName || "";
 });
 
+// Product name in the current language: Turkish when a Turkish name is set,
+// otherwise the German name. `catalog` prefers the shorter catalog name.
+export const LocalizedProductName = derived(lang, ($lang) => (p, catalog = false) => {
+  if (!p) return "";
+  if ($lang === "tr" && p.nameTr && p.nameTr.trim()) {
+    // The catalog name drops a leading brand ("Kochmaster ..."); drop it from the Turkish name too
+    const name = String(p.name || "").trim();
+    const short = String(p.catalogName || "").trim();
+    const prefix = catalog && short && name.endsWith(short) ? name.slice(0, name.length - short.length) : "";
+    return prefix && p.nameTr.startsWith(prefix) ? p.nameTr.slice(prefix.length) : p.nameTr;
+  }
+  return (catalog && p.catalogName) || p.name || p.productName || "";
+});
+
 // Human readable quantity of a cart / order line in the current language,
 // e.g. "10 Koli (240 adet)" / "10 Karton (240 Stk.)" or "10 adet" / "10 Stk.".
 // Old orders have no unitName/unitNumber saved: fall back to the total piece count.
