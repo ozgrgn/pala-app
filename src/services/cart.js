@@ -68,6 +68,19 @@ export const setLine = (product, unit, quantity) => {
   });
 };
 
+// Change a cart line's quantity in place, keeping its unit and price; 0 removes it
+export const setLineQuantity = (productId, quantity) => {
+  const q = Math.max(0, Math.floor(Number(quantity) || 0));
+  salesItems.update((items) =>
+    (items || []).flatMap((l) => {
+      if (l.product !== productId) return [l];
+      if (!q) return [];
+      const unitNumber = Number(l.unitNumber) || 1;
+      return [{ ...l, quantity: q, totalNumber: q * unitNumber, total: round2(q * unitNumber * Number(l.price)) }];
+    })
+  );
+};
+
 export const removeLine = (productId) =>
   salesItems.update((items) => (items || []).filter((i) => i.product !== productId));
 

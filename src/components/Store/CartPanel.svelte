@@ -1,11 +1,11 @@
 <script>
   // The customer's cart: lines, totals with VAT, company choice and ordering
-  import { navigate } from "svelte-navigator";
+  import { navigate, link } from "svelte-navigator";
   import RestService from "$services/rest";
   import ToastService from "$services/toast";
-  import { Translate, TranslateApiMessage, FormatQuantity } from "$services/language";
+  import { Translate, TranslateApiMessage, LocalizedUnitName } from "$services/language";
   import { salesItems } from "$services/store";
-  import { money, cartTotals, removeLine, clearCart } from "$services/cart";
+  import { money, cartTotals, removeLine, clearCart, setLineQuantity } from "$services/cart";
   import { askConfirm } from "$components/Panel/confirm.js";
 
   let customers = null;
@@ -21,10 +21,26 @@
   $: customer = (customers || []).find((c) => c._id === customerId) || null;
   $: totals = cartTotals(items, customer);
 
+  const askClear = () =>
+    askConfirm($Translate("cart.clearQ"), clearCart, {
+      title: $Translate("cart.title"),
+      confirmLabel: $Translate("cart.clear"),
+      cancelLabel: $Translate("common.cancel"),
+      danger: true,
+    });
+
+  // A typed 0 removes the line; an empty or invalid value puts the old one back
+  const typed = (it, e) => {
+    const n = Math.floor(Number(String(e.target.value).replace(",", ".")));
+    if (e.target.value.trim() === "" || !Number.isFinite(n) || n < 0) e.target.value = it.quantity;
+    else setLineQuantity(it.product, n);
+  };
+
   const ask = () => {
     if (!customerId) return ToastService.error($Translate("cart.noCompany"));
+    const who = customers && customers.length > 1 && customer ? `${customer.name} · ` : "";
     askConfirm(
-      `${totals.count} ${$Translate("cart.lines")} · ${money(totals.gross)}`,
+      `${who}${totals.count} ${$Translate("cart.lines")} · ${money(totals.gross)}`,
       send,
       {
         title: $Translate("cart.confirmQ"),
@@ -57,23 +73,45 @@
 <section class="cart" id="cart">
   <header>
     <h2><i class="bi bi-bag" /> {$Translate("cart.title")}</h2>
-    {#if items.length}<span class="count">{items.length}</span>{/if}
+    {#if items.length}
+      <div class="hd-r">
+        <button type="button" class="clear" on:click={askClear}>{$Translate("cart.clear")}</button>
+        <span class="count">{items.length}</span>
+      </div>
+    {/if}
   </header>
 
   {#if !items.length}
-    <p class="empty">{$Translate("cart.empty")}</p>
+    <div class="empty">
+      <i class="bi bi-bag" />
+      <b>{$Translate("cart.emptyTitle")}</b>
+      <span>{$Translate("cart.emptyHint")}</span>
+    </div>
   {:else}
     <ul>
       {#each items as it (it.product)}
         <li>
-          <div class="info">
-            <span class="name">{it.productName}</span>
-            <span class="qty">{$FormatQuantity(it)}</span>
+          <div class="top">
+            <a use:link href="/store/product/{it.product}" class="name">{it.productName}</a>
+            <button type="button" class="x" title={$Translate("cart.remove")} on:click={() => removeLine(it.product)}>
+              <i class="bi bi-x-lg" />
+            </button>
           </div>
-          <b>{money(it.total)}</b>
-          <button type="button" class="x" title={$Translate("cart.remove")} on:click={() => removeLine(it.product)}>
-            <i class="bi bi-x-lg" />
-          </button>
+          <div class="bot">
+            <div class="step">
+              <button type="button" aria-label="-" on:click={() => setLineQuantity(it.product, it.quantity - 1)}>
+                <i class="bi bi-dash" />
+              </button>
+              <input inputmode="numeric" value={it.quantity} on:change={(e) => typed(it, e)} aria-label="qty" />
+              <button type="button" aria-label="+" on:click={() => setLineQuantity(it.product, it.quantity + 1)}>
+                <i class="bi bi-plus" />
+              </button>
+            </div>
+            <span class="qty">
+              {$LocalizedUnitName(it.unit, it.unitName)}{Number(it.unitNumber) > 1 ? ` · ${it.totalNumber} ${$Translate("unit.piece")}` : ""}
+            </span>
+            <b>{money(it.total)}</b>
+          </div>
         </li>
       {/each}
     </ul>
@@ -139,10 +177,39 @@
     align-items: center;
     justify-content: center;
   }
-  .empty {
-    font-size: 13px;
+  .hd-r {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .clear {
+    font-size: 12px;
+    font-weight: 700;
     color: #8a827c;
-    padding: 6px 0 2px;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .clear:hover {
+    color: #bc0d0d;
+    background: #fbeaea;
+  }
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 8px 8px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #8a827c;
+  }
+  .empty i {
+    font-size: 24px;
+    color: #c9c2bb;
+  }
+  .empty b {
+    font-size: 13.5px;
+    color: #1c1a19;
   }
   ul {
     display: flex;
@@ -153,30 +220,76 @@
   }
   li {
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 4px;
+    border-top: 1px solid #f1eee9;
+  }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .bot {
+    display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 4px;
-    border-top: 1px solid #f1eee9;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd8d1;
+    border-radius: 8px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .step button {
+    width: 24px;
+    height: 26px;
+    color: #1c1a19;
+    font-size: 14px;
+  }
+  .step button:hover {
+    background: #f3f0ec;
+  }
+  .step input {
+    width: 32px;
+    height: 26px;
+    border: 0;
+    padding: 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .step input:focus {
+    outline: none;
+    background: #fbeaea;
   }
   li:first-child {
     border-top: 0;
   }
-  .info {
+  .name {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .name {
     font-size: 13px;
+    line-height: 1.35;
     color: #1c1a19;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .name:hover {
+    color: #bc0d0d;
+  }
+  .qty {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: #8a827c;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .qty {
-    font-size: 12px;
-    color: #8a827c;
   }
   li b {
     font-size: 13px;
@@ -184,8 +297,9 @@
     white-space: nowrap;
   }
   .x {
-    width: 26px;
-    height: 26px;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
     border-radius: 7px;
     color: #a49c96;
     font-size: 12px;
