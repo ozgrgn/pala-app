@@ -74,7 +74,11 @@
       <!-- Always rendered so every card keeps the same height -->
       {#if qty && line}
         <div class="sum">
-          <span>{line.totalNumber} {$Translate("unit.piece")}</span>
+          <span class="incart">
+            <i class="bi bi-bag-check-fill" />
+            <em>{$Translate("card.inCart")}:</em>
+            {line.totalNumber} {$Translate("unit.piece")}
+          </span>
           <b>{money(line.total)}</b>
         </div>
       {:else if unit && Number(unit.number) > 1}
@@ -218,6 +222,15 @@
     padding: 10px 14px;
     font-size: 14px;
   }
+  .incart {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .incart em {
+    font-style: normal;
+    font-weight: 700;
+  }
   .sum.muted {
     background: #f6f4f1;
     color: #7a726d;
@@ -239,6 +252,10 @@
       padding: 6px 8px;
       font-size: 11.5px;
       white-space: nowrap;
+    }
+    /* Narrow cards: the bag icon alone marks the line as in the cart */
+    .bb:not(.large) .incart em {
+      display: none;
     }
   }
   .noprice {
