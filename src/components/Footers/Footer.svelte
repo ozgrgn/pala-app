@@ -1,154 +1,194 @@
 <script>
-  import { Translate, LocalizedName } from "$services/language";
   import { link } from "svelte-navigator";
-
+  import { Translate, LocalizedName } from "$services/language";
   import { cats } from "$services/store";
-  import Svg from "../../assets/svg.json";
 
+  const CATEGORY_LIMIT = 8;
+  const year = new Date().getFullYear();
+
+  const links = [
+    { href: "/store/category/all", key: "header.products" },
+    { href: "/store/history", key: "header.orders" },
+    { href: "/store/member-info", key: "header.account" },
+  ];
+
+  $: shown = ($cats || []).slice(0, CATEGORY_LIMIT);
 </script>
 
-<footer class="relative bg-dark-300" aria-labelledby="footer-heading">
-  <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
-    <div class="pb-8 md:grid xl:grid-cols-5 xl:gap-2">
-      <div class="md:grid md:grid-cols-2 gap-16 xl:col-span-4">
-        <div class="first">
-          <div class="md:grid-cols-1 md:gap-8">
-            <div>
-              <h3
-                class="text-sm font-semibold text-white tracking-wider uppercase"
-              >
-                PALA EXPORT
-              </h3>
+<footer class="ft">
+  <div class="in">
+    <div class="cols">
+      <section class="about">
+        <a use:link href="/store/home" class="logo"><img src="/assets/img/logos/logo-light.png" alt="Pala Export" /></a>
+        <p>{$Translate("footer.about")}</p>
+      </section>
 
-              <div class="">
-                <p class=" px-2 pt-5 text-md tracking-tight text-gray-200 ">
-                  Herzlich willkommen auf der Startseite der Pala Export GmbH!
-                  Wir freuen uns, dass Sie den Weg zu uns gefunden haben und
-                  präsentieren unser Angebot aus dem bekannten und beliebten
-                  Bereich der Kategorie Haushaltswaren Großhandel.
-                  Haushaltswaren Großhandel mit dem Plus an Erfahrung, Angebot
-                  und persönlichem Service.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="mt-10 md:mt-0 md:grid md:grid-cols-1 md:gap-8">
-          <div>
-            <h3
-              class="text-sm font-semibold text-white tracking-wider uppercase "
-            >
-              {$Translate("footer.categories")}
-            </h3>
-            <div class="grid-rows-1">
-              <div class="grid grid-cols-2 ">
-                <div class="">
-                  <ul class="mt-4 space-y-4 px-2">
-                    {#each Array(4) as cat, i}
-                      {#if  $cats && $cats[i]}
-                        <li>
-                          <a
-                            use:link
-                            href="/store/category/{$cats[i]._id}"
-                            class="text-base text-gray-200 hover:text-white"
-                          >
-                            {$LocalizedName($cats[i])}
-                          </a>
-                        </li>
-                      {/if}
-                    {/each}
-                  </ul>
-                </div>
-                <ul class="mt-4 space-y-4 px-2">
-                  {#each Array(4) as treatment, i}
-                    {#if $cats && $cats[i+4]}
-                      <li>
-                        <a
-                          use:link
-                          href="/store/category/{$cats[i+4]._id}"
-                          class="text-base text-gray-200 hover:text-white"
-                        >
-                          {$LocalizedName($cats[i + 4])}
-                        </a>
-                      </li>
-                    {/if}
-                  {/each}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="third">
-        <div class=" pt-10 md:pt-10 lg:pt-10 xl:pt-0 md:grid md:grid-cols-1 ">
-          <div>
-            <h3
-              class="text-sm font-semibold text-white tracking-wider uppercase"
-            >
-              {$Translate("footer.contact")}
-            </h3>
+      <section class="cats">
+        <h3>{$Translate("footer.categories")}</h3>
+        <ul>
+          {#each shown as cat (cat._id)}
+            <li><a use:link href="/store/category/{cat._id}">{$LocalizedName(cat)}</a></li>
+          {/each}
+        </ul>
+        <a use:link href="/store/category/all" class="more">
+          {$Translate("common.allProducts")} <i class="bi bi-arrow-right" />
+        </a>
+      </section>
 
-            <div class="px-2">
-              <p class=" pt-5 text-md tracking-tight text-gray-200">
-                <a
-                  href="tel:+490203559526
-                "
-                >
-                  (+49) (0203) 55 95 26
-                </a>
-              </p>
-              <p class=" pt-5 text-md tracking-tight text-gray-200 ">
-                <a href="mailto:info@palaexport.de"> info@palaexport.de</a>
-              </p>
-              <p class=" pt-5 text-md tracking-tight text-gray-200 ">
-                Hufstraße 80 47166 Duisburg Germany
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-  
+      <section>
+        <h3>{$Translate("footer.account")}</h3>
+        <ul>
+          {#each links as l}
+            <li><a use:link href={l.href}>{$Translate(l.key)}</a></li>
+          {/each}
+        </ul>
+      </section>
+
+      <section class="contact">
+        <h3>{$Translate("footer.contact")}</h3>
+        <ul>
+          <li><i class="bi bi-telephone" /><a href="tel:+490203559526">+49 203 55 95 26</a></li>
+          <li><i class="bi bi-whatsapp" /><a href="https://wa.me/491726687392" target="_blank" rel="noopener">+49 172 668 73 92</a></li>
+          <li><i class="bi bi-envelope" /><a href="mailto:info@palaexport.de">info@palaexport.de</a></li>
+          <li><i class="bi bi-geo-alt" /><span>Hufstraße 80<br />47166 Duisburg, {$Translate("footer.country")}</span></li>
+        </ul>
+      </section>
     </div>
 
-    <div
-      class="mt-8 border-t border-white/50 pt-8 md:flex md:items-center md:justify-between"
-    >
-      <div class="flex space-x-6 md:order-2">
-        <a href="https://www.facebook.com/pages/category/Business-Service/Pala-Export-GmbH-444190548980214/" target="_blank">
-          <svg
-            class="h-6"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 35 35"
-            fill="#fff"
-          >
-            {@html Svg.facebook}
-          </svg>
-        </a>
-        <a href="https://www.instagram.com/pala_gmbh/?hl=de" target="_blank">
-          <svg
-            class="h-6"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 35 35"
-            fill="#fff"
-          >
-            {@html Svg.instagram}
-          </svg>
-        </a>
-     
-        <a href="https://api.whatsapp.com/send?phone=+49 172 6687392">
-          <svg
-            class="h-6 "
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 70 70"
-            fill="#fff"
-          >
-            {@html Svg.whatsapp}
-          </svg>
-        </a>
+    <div class="bottom">
+      <p>© {year} Pala Export GmbH · {$Translate("footer.rights")}</p>
+      <div class="social">
+        <a
+          href="https://www.facebook.com/pages/category/Business-Service/Pala-Export-GmbH-444190548980214/"
+          target="_blank"
+          rel="noopener"
+          aria-label="Facebook"><i class="bi bi-facebook" /></a
+        >
+        <a href="https://www.instagram.com/pala_gmbh/" target="_blank" rel="noopener" aria-label="Instagram"
+          ><i class="bi bi-instagram" /></a
+        >
+        <a href="https://wa.me/491726687392" target="_blank" rel="noopener" aria-label="WhatsApp"
+          ><i class="bi bi-whatsapp" /></a
+        >
       </div>
-      <p class="mt-8 text-base text-white md:mt-0 md:order-1">
-        Copyright © {new Date().getFullYear()} {$Translate("footer.rights")} - Pala Export
-      </p>
     </div>
   </div>
 </footer>
+
+<style>
+  .ft {
+    margin-top: 24px;
+    background: #fff;
+    border-top: 1px solid #ece9e4;
+    color: #5f5853;
+    font-size: 14px;
+  }
+  .in {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 40px 16px 20px;
+  }
+  .cols {
+    display: grid;
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 640px) {
+    .cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .cols {
+      grid-template-columns: 1.3fr 1.6fr 1fr 1.3fr;
+      gap: 40px;
+    }
+  }
+  .logo img {
+    height: 34px;
+    width: auto;
+  }
+  .about p {
+    margin-top: 14px;
+    line-height: 1.6;
+    max-width: 34ch;
+  }
+  h3 {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1c1a19;
+    margin-bottom: 14px;
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .cats ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .cats li a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  a:hover {
+    color: #bc0d0d;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-weight: 700;
+    color: #bc0d0d;
+  }
+  .contact li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .contact i {
+    color: #bc0d0d;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .contact span {
+    line-height: 1.5;
+  }
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid #f1eee9;
+    font-size: 13px;
+    color: #8a827c;
+  }
+  .social {
+    display: flex;
+    gap: 8px;
+  }
+  .social a {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f6f4f1;
+    color: #1c1a19;
+    font-size: 16px;
+  }
+  .social a:hover {
+    background: #bc0d0d;
+    color: #fff;
+  }
+</style>
