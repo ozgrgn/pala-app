@@ -1,0 +1,17 @@
+{
+  "hosting": {
+    "public": "public",
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "https://b2b.palaexport.de/",
+        "type": 302
+      },
+      {
+        "source": "/:path*",
+        "destination": "https://b2b.palaexport.de/:path*",
+        "type": 302
+      }
+    ]
+  }
+}
