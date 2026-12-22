@@ -478,10 +478,11 @@ const signup = (customer, name, surname, email, phone, password) => {
 const changePassword = (oldPassword, newPassword) => {
   return Http.post(`${ENV.API_URL}/user/change-password`, { oldPassword, newPassword }, "user");
 };
-const resetPasswordRequestWithEmail = (email) => {
-  return Http.post(`${ENV.API_URL}/user/resetPasswordRequestWithEmail`, {
-    email,
-  });
+const resetPasswordRequestWithEmail = (email, lang) => {
+  return Http.post(`${ENV.API_URL}/user/resetPasswordRequestWithEmail`, { email, lang });
+};
+const resetPasswordVerify = (email, authCode, newPassword) => {
+  return Http.post(`${ENV.API_URL}/user/resetPasswordVerify`, { email, authCode, newPassword });
 };
 
 // Users
@@ -626,6 +627,7 @@ export default {
   signup,
   changePassword,
   resetPasswordRequestWithEmail,
+  resetPasswordVerify,
   userVerifyToken,
   getMe,
 

@@ -188,7 +188,21 @@
     "register.fixFields": "Lütfen işaretli alanları kontrol edin.",
     "register.emailCheck": "Geçerli bir e-posta adresi girin.",
     "register.passwordHint": "En az 6 karakter.",
-    "register.submitShort": "Kaydı gönder"
+    "register.submitShort": "Kaydı gönder",
+    "forgot.title": "Şifremi unuttum",
+    "forgot.sub": "Bayi hesabınızın e-posta adresini girin, size bir doğrulama kodu gönderelim.",
+    "forgot.send": "Kod gönder",
+    "forgot.sentTo": "Kodu şu adrese gönderdik (kayıtlıysa):",
+    "forgot.checkSpam": "Birkaç dakika içinde gelmezse istenmeyen e-posta klasörüne de bakın.",
+    "forgot.code": "Doğrulama kodu",
+    "forgot.codeCheck": "E-postadaki 6 haneli kodu girin.",
+    "forgot.newPassword": "Yeni şifre",
+    "forgot.save": "Şifreyi kaydet",
+    "forgot.resend": "Kodu tekrar gönder",
+    "forgot.resendIn": "Tekrar göndermek için {s} sn",
+    "forgot.otherEmail": "Başka e-posta gir",
+    "forgot.done": "Şifreniz değiştirildi.",
+    "forgot.doneLogin": "Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz."
   },
   "de": {
     "Add": "Hinzufügen",
@@ -379,6 +393,20 @@
     "register.fixFields": "Bitte prüfen Sie die markierten Felder.",
     "register.emailCheck": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "register.passwordHint": "Mindestens 6 Zeichen.",
-    "register.submitShort": "Registrierung absenden"
+    "register.submitShort": "Registrierung absenden",
+    "forgot.title": "Passwort vergessen",
+    "forgot.sub": "Geben Sie die E-Mail-Adresse Ihres Händlerkontos ein. Wir senden Ihnen einen Bestätigungscode.",
+    "forgot.send": "Code senden",
+    "forgot.sentTo": "Wir haben den Code an diese Adresse gesendet (falls registriert):",
+    "forgot.checkSpam": "Falls er nicht in wenigen Minuten ankommt, prüfen Sie bitte auch den Spam-Ordner.",
+    "forgot.code": "Bestätigungscode",
+    "forgot.codeCheck": "Bitte den 6-stelligen Code aus der E-Mail eingeben.",
+    "forgot.newPassword": "Neues Passwort",
+    "forgot.save": "Passwort speichern",
+    "forgot.resend": "Code erneut senden",
+    "forgot.resendIn": "Erneut senden in {s} s",
+    "forgot.otherEmail": "Andere E-Mail-Adresse",
+    "forgot.done": "Ihr Passwort wurde geändert.",
+    "forgot.doneLogin": "Ihr Passwort wurde geändert. Sie können sich jetzt mit dem neuen Passwort anmelden."
   }
 }

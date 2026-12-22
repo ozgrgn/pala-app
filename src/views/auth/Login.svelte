@@ -83,6 +83,9 @@
         </button>
       </div>
       {#if passwordBad}<small class="af-err">{$Translate("login.passwordMissing")}</small>{/if}
+      <a class="forgot" use:link href={`/auth/forgot${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}>
+        {$Translate("Forgot-password")}
+      </a>
     </label>
 
     <label class="af-check">
@@ -104,6 +107,14 @@
 </AuthShell>
 
 <style>
+  .forgot {
+    align-self: flex-end;
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: inherit;
+    opacity: 0.85;
+    text-decoration: underline;
+  }
   .center {
     margin-top: 10px;
     text-align: center;
